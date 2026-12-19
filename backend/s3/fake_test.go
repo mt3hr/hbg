@@ -22,17 +22,17 @@ import (
 	awss3 "github.com/aws/aws-sdk-go-v2/service/s3"
 )
 
-// 偽の S3 サーバーです。
+// S3 のモックサーバーです。
 //
-// docker も実際の入れ物もなしに、ディレクトリの見せかけ・分割送信・
-// 利用者定義の項目・エラーの分類までを試験できるようにするためのものです。
+// docker も実際のバケットもなしに、疑似的なディレクトリ・分割送信・
+// 利用者定義の項目・エラーの分類までをテストできるようにするためのものです。
 //
 // 実物と違って署名は確かめません。確かめたいのは hbg 側の振る舞いで、
 // 署名の正しさは SDK の受け持ちだからです。
 
-const testBucket = "試験用の入れ物"
+const testBucket = "テスト用のバケット"
 
-// fakeObject は偽サーバー上の1件です。
+// fakeObject はモックサーバー上の1件です。
 type fakeObject struct {
 	data        []byte
 	meta        map[string]string
@@ -89,7 +89,7 @@ func newFakeS3() *fakeS3 {
 	}
 }
 
-// start は偽サーバーを立ち上げ、そこへ向いたストレージを返します。
+// start はモックサーバーを立ち上げ、そこへ向いたストレージを返します。
 func (f *fakeS3) start(t *testing.T, mutate ...func(*Config)) *Storage {
 	t.Helper()
 
@@ -101,14 +101,14 @@ func (f *fakeS3) start(t *testing.T, mutate ...func(*Config)) *Storage {
 		BaseEndpoint: aws.String(srv.URL),
 		UsePathStyle: true,
 		Credentials: credentials.NewStaticCredentialsProvider(
-			"試験用の鍵", "試験用の秘密", ""),
+			"テスト用の鍵", "テスト用の秘密", ""),
 		// 実物の非 AWS 提供元に合わせて、要求された時だけ検査値を付ける。
 		RequestChecksumCalculation: aws.RequestChecksumCalculationWhenRequired,
 		ResponseChecksumValidation: aws.ResponseChecksumValidationWhenRequired,
 	})
 
 	cfg := Config{
-		Name:           "偽s3",
+		Name:           "テスト用s3",
 		Provider:       ProviderMinIO,
 		Bucket:         testBucket,
 		ForcePathStyle: true,
@@ -147,7 +147,7 @@ func (f *fakeS3) objectCount() int {
 func (f *fakeS3) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	bucket, key := splitRequestPath(r.URL.Path)
 	if bucket != testBucket {
-		writeS3Error(w, http.StatusNotFound, "NoSuchBucket", "入れ物がありません: "+bucket)
+		writeS3Error(w, http.StatusNotFound, "NoSuchBucket", "バケットがありません: "+bucket)
 		return
 	}
 
@@ -192,12 +192,12 @@ func (f *fakeS3) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// splitRequestPath はパス形式の要求から入れ物と名前を取り出します。
+// splitRequestPath はパス形式の要求からバケットと名前を取り出します。
 func splitRequestPath(p string) (bucket, key string) {
 	p = strings.TrimPrefix(p, "/")
 	bucket, key, _ = strings.Cut(p, "/")
 
-	// SDK は名前を URL 用に符号化して送ってくる。
+	// SDK は名前を URL 用にエンコードして送ってくる。
 	if decoded, err := url.PathUnescape(bucket); err == nil {
 		bucket = decoded
 	}
@@ -333,7 +333,7 @@ func (f *fakeS3) listObjects(w http.ResponseWriter, r *http.Request) {
 		items = append(items, item{key: k})
 	}
 
-	// 続きの札を位置として使う。
+	// ページトークンを位置として使う。
 	start := 0
 	if token != "" {
 		if n, err := strconv.Atoi(token); err == nil {

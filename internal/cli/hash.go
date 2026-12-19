@@ -40,7 +40,7 @@ hbg hash --type md5 --json s3:/bucket/photos
 		target := args[0]
 		spl := strings.SplitN(target, ":", 2)
 		if len(spl) < 2 {
-			return withExitCode(ExitUsage, fmt.Errorf("pathの記述が変です: %q（storage:path の形式で指定してください）", target))
+			return withExitCode(ExitUsage, fmt.Errorf("pathの形式が正しくありません: %q（storage:path の形式で指定してください）", target))
 		}
 		hashOpt.targetStorage = spl[0]
 		hashOpt.targetPath = spl[1]
@@ -138,12 +138,12 @@ func runHash(cmd *cobra.Command, _ []string) error {
 // hashOptions は printHashes の動作を指定します。
 type hashOptions struct {
 	hashType storage.HashType
-	// summary が真なら、フォルダ全体をまとめた値だけを出します。
+	// summary が true なら、フォルダ全体をまとめた値だけを出します。
 	summary bool
-	// jsonOut が真なら、1行に1つの JSON で出します。
+	// jsonOut が true なら、1行に1つの JSON で出します。
 	jsonOut bool
 	workers int
-	// progress が真なら、求め終わった件数を errOut に出し続けます。
+	// progress が true なら、求め終わった件数を errOut に出し続けます。
 	progress bool
 }
 

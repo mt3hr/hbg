@@ -14,28 +14,28 @@ import (
 	"github.com/spf13/afero"
 )
 
-// 試験用の FTP サーバーです。
+// テスト用の FTP サーバーです。
 //
 // docker も外部のサーバーもなしに、実際のやりとりを通して
-// 試験できるようにするためのものです。fclairamb/ftpserverlib は
-// サーバー側の実装を持っているので、それをこの計算機の
+// テストできるようにするためのものです。fclairamb/ftpserverlib は
+// サーバー側の実装を持っているので、それをこの PC の
 // ディレクトリに向けます。
 //
-// MLSD も MFMT も本物の手続きが流れます。
+// MLSD も MFMT も本物の手続きで通信します。
 
 const (
-	testUser     = "試験利用者"
+	testUser     = "テスト利用者"
 	testPassword = "ひみつ"
 )
 
-// fakeFTP は試験用のサーバーです。
+// fakeFTP はテスト用のサーバーです。
 type fakeFTP struct {
 	root     string
 	fs       afero.Fs
 	addr     string
 	listener net.Listener
 
-	// setTimeSupported が偽なら、更新時刻の書き換えに応じません。
+	// setTimeSupported が false なら、更新時刻の書き換えに応じません。
 	// 古いサーバーを模します。
 	setTimeSupported bool
 }
@@ -53,7 +53,7 @@ func (f *fakeFTP) GetSettings() (*ftpserver.Settings, error) {
 }
 
 func (f *fakeFTP) ClientConnected(ftpserver.ClientContext) (string, error) {
-	return "試験用のサーバーです", nil
+	return "テスト用のサーバーです", nil
 }
 
 func (f *fakeFTP) ClientDisconnected(ftpserver.ClientContext) {}
@@ -66,10 +66,10 @@ func (f *fakeFTP) AuthUser(_ ftpserver.ClientContext, user, pass string) (ftpser
 }
 
 func (f *fakeFTP) GetTLSConfig() (*tls.Config, error) {
-	return nil, errors.New("この試験では暗号化を使いません")
+	return nil, errors.New("このテストでは暗号化を使いません")
 }
 
-// startFakeFTP は試験用のサーバーを立ち上げます。
+// startFakeFTP はテスト用のサーバーを立ち上げます。
 func startFakeFTP(t *testing.T, opts ...func(*fakeFTP)) *fakeFTP {
 	t.Helper()
 
@@ -105,7 +105,7 @@ func startFakeFTP(t *testing.T, opts ...func(*fakeFTP)) *fakeFTP {
 	return f
 }
 
-// connect は試験用サーバーへ繋いだストレージを返します。
+// connect はテスト用サーバーへ繋いだストレージを返します。
 func (f *fakeFTP) connect(t *testing.T, mutate ...func(*Config)) *Storage {
 	t.Helper()
 
@@ -115,12 +115,12 @@ func (f *fakeFTP) connect(t *testing.T, mutate ...func(*Config)) *Storage {
 	}
 
 	cfg := Config{
-		Name:     "偽ftp",
+		Name:     "テスト用ftp",
 		Host:     host,
 		Port:     mustAtoi(t, port),
 		User:     testUser,
 		Password: testPassword,
-		// 試験用のサーバーは暗号化を用意していない。
+		// テスト用のサーバーは暗号化を用意していない。
 		TLS: TLSNone,
 	}
 	for _, m := range mutate {

@@ -20,11 +20,11 @@ var logOpt = struct {
 	maxBackups int
 	maxAgeDays int
 }{
-	// 既定は info。
+	// デフォルトは info。
 	//
-	// gkill は既定が none（無出力）ですが、hbg では「あとから
+	// gkill はデフォルトが none（無出力）ですが、hbg では「あとから
 	// どのファイルが失敗したか追える」ことが目的なので、
-	// 既定で記録されないと意味がありません。
+	// デフォルトで記録されないと意味がありません。
 	level:      "info",
 	maxSizeMiB: 10,
 	maxBackups: 5,

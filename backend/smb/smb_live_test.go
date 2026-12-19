@@ -13,17 +13,17 @@ import (
 
 // 実物の SMB サーバーに対する適合性テストです。
 //
-// 通信そのものを確かめられる唯一の試験なので、SMB の相手が
+// 通信そのものを確かめられる唯一のテストなので、SMB の相手が
 // 用意できるときは通してください。
 //
 //	docker run --rm -p 1445:445 \
-//	  -e "USER=試験利用者;ひみつ" -e "SHARE=共有;/mount;;;;試験利用者" \
+//	  -e "USER=テスト利用者;ひみつ" -e "SHARE=共有;/mount;;;;テスト利用者" \
 //	  dperson/samba -p
 //
 //	HBG_TEST_SMB_HOST=127.0.0.1 \
 //	HBG_TEST_SMB_PORT=1445 \
 //	HBG_TEST_SMB_SHARE=共有 \
-//	HBG_TEST_SMB_USER=試験利用者 \
+//	HBG_TEST_SMB_USER=テスト利用者 \
 //	HBG_TEST_SMB_PASSWORD=ひみつ \
 //	go test -tags live ./backend/smb/
 func TestLiveConformance(t *testing.T) {
@@ -56,12 +56,12 @@ func TestLiveConformance(t *testing.T) {
 			}
 			t.Cleanup(func() { _ = s.Close() })
 
-			// 前回の残骸があれば片付けてから始める。
-			root := "/hbg試験"
+			// 前回のファイルが残っていれば片付けてから始める。
+			root := "/hbgテスト"
 			ctx := context.Background()
 			_ = s.Purge(ctx, root)
 			if err := s.Mkdir(ctx, root); err != nil {
-				t.Fatalf("試験用のディレクトリを作れません: %v", err)
+				t.Fatalf("テスト用のディレクトリを作れません: %v", err)
 			}
 			t.Cleanup(func() { _ = s.Purge(context.Background(), root) })
 

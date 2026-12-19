@@ -109,7 +109,7 @@ func TestRotatingFileAppendsToExisting(t *testing.T) {
 }
 
 // 実運用に近い形で、詳細なログを大量に出しても
-// ファイルが際限なく肥大化しないことを確認します。
+// ファイルが際限なく大きくならないことを確認します。
 // gkill ではローテーションがないため、この状況で無制限に増えます。
 func TestLogsDoNotGrowUnbounded(t *testing.T) {
 	dir := t.TempDir()

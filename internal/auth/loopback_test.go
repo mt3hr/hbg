@@ -29,7 +29,7 @@ type fakeProvider struct {
 	gotVerifier string
 	gotCode     string
 
-	// denyAccess を真にすると、許可されなかった場合を再現します。
+	// denyAccess を true にすると、許可されなかった場合を再現します。
 	denyAccess bool
 }
 
@@ -303,7 +303,7 @@ func TestFlowContextCancel(t *testing.T) {
 func TestFlowFixedPorts(t *testing.T) {
 	p := newFakeProvider(t)
 
-	// 使用中のポートを1つ用意し、次の候補に落ちることを確かめる。
+	// 使用中のポートを1つ用意し、次の候補に切り替わることを確かめる。
 	busy := httptest.NewServer(http.NewServeMux())
 	defer busy.Close()
 	busyPort := mustPort(t, busy.URL)
@@ -399,7 +399,7 @@ func mustPort(t *testing.T, rawURL string) int {
 
 func TestRedirectURI(t *testing.T) {
 	if got := RedirectURI("", 53682); got != "http://127.0.0.1:53682/callback" {
-		t.Errorf("既定のホストが使われていない: %q", got)
+		t.Errorf("デフォルトのホストが使われていない: %q", got)
 	}
 	if got := RedirectURI("localhost", 53682); got != "http://localhost:53682/callback" {
 		t.Errorf("指定したホストが使われていない: %q", got)

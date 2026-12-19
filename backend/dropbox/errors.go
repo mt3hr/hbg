@@ -13,7 +13,7 @@ import (
 	"github.com/mt3hr/hbg/storage"
 )
 
-// Dropbox API のエラーは、HTTP の状態コードと error_summary の2段で表されます。
+// Dropbox API のエラーは、HTTP の状態コードと error_summary の2つで表されます。
 //
 //	401 → 認証が通っていない
 //	403 → 権限がない
@@ -27,7 +27,7 @@ import (
 // wrapErr は Dropbox のエラーを storage のエラーに変換します。
 //
 // 呼び出し側が SDK のエラー型を知らずに済むよう、ここで
-// 番兵エラーと失敗の種類を決めてしまいます。
+// 判定用のエラーと失敗の種類を決めてしまいます。
 func (d *Storage) wrapErr(op, path string, err error) error {
 	if err == nil {
 		return nil
@@ -49,16 +49,16 @@ func (d *Storage) wrapErr(op, path string, err error) error {
 	}
 }
 
-// verdict は失敗の見立てです。
+// verdict は失敗の判定結果です。
 type verdict struct {
-	// sentinel は対応する番兵エラーです。該当するものがなければ nil です。
+	// sentinel は対応する判定用のエラーです。該当するものがなければ nil です。
 	sentinel error
 	class    storage.Class
 	// retryAfter はサーバーから指示された待ち時間です。
 	retryAfter time.Duration
 }
 
-// classify はエラーの見立てを求めます。
+// classify はエラーの判定結果を求めます。
 func classify(err error) verdict {
 	switch {
 	case errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded):
@@ -170,7 +170,7 @@ func embeddedSummary(err error) (string, bool) {
 }
 
 // isConflict は「すでに存在する」ことによる失敗かを返します。
-// Mkdir を冪等にするのに使います。
+// Mkdir を何度呼んでも同じ結果にするのに使います。
 func isConflict(err error) bool {
 	return errors.Is(err, storage.ErrExist) ||
 		strings.Contains(summaryOf(err), "conflict")

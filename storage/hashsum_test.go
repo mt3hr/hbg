@@ -28,11 +28,11 @@ func init() {
 	helloWorld[storage.DropboxContent] = hex.EncodeToString(second[:])
 }
 
-// noHasher は Hasher を隠した包みです。
+// noHasher は Hasher を隠したラッパーです。
 // ハッシュを持たないストレージ（SFTP など）の代わりに使います。
 type noHasher struct{ storage.Storage }
 
-// failingHasher は Hasher が決まったエラーを返す包みです。
+// failingHasher は Hasher が決まったエラーを返すラッパーです。
 type failingHasher struct {
 	storage.Storage
 	err error
@@ -74,7 +74,7 @@ func TestHashFileAllTypes(t *testing.T) {
 	stores := map[string]storage.Storage{
 		"Hasher を使う":        m,
 		"Hasher がなければ読み出す":  noHasher{m},
-		"Hasher が対応外なら読み出す": failingHasher{m, fmt.Errorf("%w: 試験", storage.ErrUnsupported)},
+		"Hasher が対応外なら読み出す": failingHasher{m, fmt.Errorf("%w: テスト", storage.ErrUnsupported)},
 	}
 	for name, s := range stores {
 		for ht, want := range helloWorld {
@@ -110,7 +110,7 @@ func TestHashFileUsesMetadata(t *testing.T) {
 	}
 }
 
-// 「対応していない」以外の失敗は、読み出しに落とさずにそのまま返します。
+// 「対応していない」以外の失敗は、読み出しに切り替えずにそのまま返します。
 func TestHashFileOtherErrorIsReturned(t *testing.T) {
 	m := memory.New("mem")
 	info := putFile(t, m, "/a.txt", "hello world")
@@ -144,7 +144,7 @@ func TestHashFileRejects(t *testing.T) {
 	}
 }
 
-// buildTree は試験用の木を作ります。
+// buildTree はテスト用のディレクトリツリーを作ります。
 func buildTree(t *testing.T) *memory.Storage {
 	t.Helper()
 	m := memory.New("mem")

@@ -9,7 +9,7 @@ linters:
   default: standard # errcheck, govet, ineffassign, staticcheck, unused
   enable:
     # err のシャドーイングを検出する。
-    # copy.go の glob エラーチェックが死にコードになっていた不具合と、
+    # copy.go の glob エラーチェックが機能していないコードになっていた不具合と、
     # googleDrive.go の getClient が初回必ず401になる不具合の両方がこれで出る。
     - govet
     # builtin の名前を隠す宣言を検出する。func copy(...) が該当。

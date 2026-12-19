@@ -25,7 +25,7 @@ import (
 // Type はこのバックエンドの種別名です。
 const Type = "webdav"
 
-// partSuffix は書き込み中のファイルに付ける印です。
+// partSuffix は書き込み中のファイルに付ける末尾の文字列です。
 const partSuffix = ".hbgpart"
 
 // Storage は WebDAV です。
@@ -266,7 +266,7 @@ func (s *Storage) ensureDir(ctx context.Context, dir string) error {
 // contentLength は書き込みで伝える長さを決めます。
 //
 // 分かっている場合は伝えます。実際に送られた量と食い違えば
-// その場で失敗するので、黙って切り詰められることはありません。
+// その場で失敗するので、警告なしに切り詰められることはありません。
 // 分からない場合は長さを伝えずに送ります。
 func contentLength(meta storage.ObjectMeta) int64 {
 	if meta.Size < 0 {
@@ -277,7 +277,7 @@ func contentLength(meta storage.ObjectMeta) int64 {
 
 // discard は書きかけの一時ファイルを片付けます。
 func (s *Storage) discard(ctx context.Context, tmp string) {
-	// 取り消されていても片付けたいので、別の合図を使う。
+	// 取り消されていても片付けたいので、別の context を使う。
 	cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
 	defer cancel()
 	_ = s.client.remove(cleanupCtx, tmp)
@@ -409,7 +409,7 @@ func (s *Storage) Purge(ctx context.Context, dir string) error {
 	return s.wrapErr("purge", dir, s.client.remove(ctx, ensureSlash(s.full(dir))))
 }
 
-// Move はサーバー側でファイルを移動・改名します。
+// Move はサーバー側でファイルの移動・名前の変更をします。
 func (s *Storage) Move(ctx context.Context, srcPath, dstPath string) error {
 	if err := s.mkdirAll(ctx, path.Dir(s.full(dstPath))); err != nil {
 		return s.wrapErr("move", dstPath, err)

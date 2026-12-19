@@ -106,7 +106,7 @@ func Types() []string {
 func New(ctx context.Context, typ, name string, params Params) (storage.Storage, error) {
 	d, ok := Lookup(typ)
 	if !ok {
-		return nil, fmt.Errorf("知らないストレージの種別です: %q（使えるのは %s）",
+		return nil, fmt.Errorf("未対応のストレージの種別です: %q（使えるのは %s）",
 			typ, strings.Join(Types(), ", "))
 	}
 	if params == nil {

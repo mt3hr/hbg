@@ -20,13 +20,13 @@ import (
 //	PUT       書き込み
 //	MKCOL     ディレクトリの作成
 //	DELETE    削除
-//	MOVE      移動・改名
+//	MOVE      移動・名前の変更
 //	COPY      サーバー側でのコピー
 //
-// 既存の道具立てを使わない理由は2つあります。
+// 既存のライブラリを使わない理由は2つあります。
 //
 //   - 書き込みのときに内容をいったんすべてメモリに載せる作りだった。
-//     大きなファイルを扱う道具としては使えません。
+//     大きなファイルを扱うツールとしては使えません。
 //
 //   - ファイルを1つ書くたびに、親ディレクトリへ MKCOL を投げていた。
 //     要求が倍になるうえ、同じディレクトリへ並行して書くと
@@ -169,7 +169,7 @@ const propfindBody = `<?xml version="1.0" encoding="utf-8"?>
 
 // davEntry は PROPFIND で得られた1件です。
 type davEntry struct {
-	// href はサーバーが返したパスです（符号化されたまま）。
+	// href はサーバーが返したパスです（エンコードされたまま）。
 	href    string
 	name    string
 	isDir   bool
@@ -231,7 +231,7 @@ func (c *davClient) get(ctx context.Context, p string, headers map[string]string
 //
 // contentLength が負なら長さを伝えずに送ります。
 // 長さが分かっている場合は伝えます。実際に送られた量と食い違えば
-// その場で失敗するので、黙って切り詰められることはありません。
+// その場で失敗するので、警告なしに切り詰められることはありません。
 func (c *davClient) put(ctx context.Context, p string, r io.Reader, contentLength int64, headers map[string]string) error {
 	res, err := c.request(ctx, http.MethodPut, p, r, contentLength, headers)
 	if err != nil {
@@ -252,7 +252,7 @@ func (c *davClient) remove(ctx context.Context, p string) error {
 	return c.do(ctx, http.MethodDelete, p, nil)
 }
 
-// move は移動・改名します。
+// move は移動・名前の変更をします。
 func (c *davClient) move(ctx context.Context, from, to string, overwrite bool) error {
 	return c.do(ctx, "MOVE", from, c.relocationHeaders(to, overwrite))
 }

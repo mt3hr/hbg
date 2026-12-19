@@ -258,8 +258,8 @@ func verifyHash(computed map[HashType]string, written *FileInfo, ht HashType, ds
 // "a\b.txt" という名前のファイルが "a" の下の "b.txt" になってしまいます。
 //
 // ローカルファイルシステムのように OS のパス規則に従うストレージ
-// （Features.OSPath が真）には使わないでください。
-// ドライブレターが C:/... から /C:/... に壊れてしまいます。
+// （Features.OSPath が true）には使わないでください。
+// ドライブレターが C:/... から /C:/... に変わってしまいます。
 func CleanPath(p string) string {
 	if p == "" {
 		return "/"

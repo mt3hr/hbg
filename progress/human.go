@@ -90,8 +90,8 @@ func HumanDuration(d time.Duration) string {
 	return fmt.Sprintf("%d:%02d", m, s)
 }
 
-// defaultWriter は既定の書き出し先を返します。
+// defaultWriter はデフォルトの書き出し先を返します。
 //
-// 標準出力はコマンドの結果を流すために空けておき、
+// 標準出力はコマンドの結果を出力するために空けておき、
 // 進捗は標準エラー出力へ書きます。
 func defaultWriter() io.Writer { return os.Stderr }

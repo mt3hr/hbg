@@ -15,7 +15,7 @@ import (
 	"github.com/mt3hr/hbg/storage/storagetest"
 )
 
-// 適合性テストを偽サーバーに対して実行します。
+// 適合性テストをモックサーバーに対して実行します。
 //
 // 認証情報がなくても、ページ分割・チャンク分割・変わった名前・
 // 取り消し・並行書き込みまで確かめられます。
@@ -25,13 +25,13 @@ func TestConformance(t *testing.T) {
 			f := newFakeDropbox()
 			s := f.start(t)
 
-			root := "/試験"
+			root := "/テスト"
 			if err := s.Mkdir(context.Background(), root); err != nil {
-				t.Fatalf("試験用のディレクトリを作れません: %v", err)
+				t.Fatalf("テスト用のディレクトリを作れません: %v", err)
 			}
 			return s, root
 		},
-		// 偽サーバーは1ページ3件なので、1100件だと367回のやりとりになる。
+		// モックサーバーは1ページ3件なので、1100件だと367回のやりとりになる。
 		// ページ分割の確認としては十分なので少なめにする。
 		LargeDirCount: 120,
 	})
@@ -157,7 +157,7 @@ func TestPutRejectsCorruptedContent(t *testing.T) {
 
 // 件数の多いディレクトリで、続きの取得が漏れないことを確かめます。
 //
-// Google Drive 側では 1000件を超えると黙って欠落する不具合がありました。
+// Google Drive 側では 1000件を超えるとエラーが出ないまま欠落する不具合がありました。
 // Dropbox も cursor をたどらないと同じことが起きます。
 func TestListFollowsCursor(t *testing.T) {
 	ctx, f, s := newTestStorage(t)
@@ -240,7 +240,7 @@ func TestAuthErrorIsFatal(t *testing.T) {
 	}
 }
 
-// Mkdir が冪等で、親も作られることを確かめます。
+// Mkdir が何度呼んでも同じ結果になり、親も作られることを確かめます。
 func TestMkdirCreatesParents(t *testing.T) {
 	ctx, _, s := newTestStorage(t)
 
@@ -321,7 +321,7 @@ func TestHash(t *testing.T) {
 		t.Errorf("Hash = %s, want %s", got, want)
 	}
 
-	// 扱えないハッシュは黙って別のもので代用しないこと。
+	// 扱えないハッシュは警告なしに別のもので代用しないこと。
 	if _, err := s.Hash(ctx, "/ハッシュ.txt", storage.MD5); !errors.Is(err, storage.ErrUnsupported) {
 		t.Errorf("MD5 の要求 = %v, want ErrUnsupported", err)
 	}
@@ -430,7 +430,7 @@ func TestNormalize(t *testing.T) {
 		"/a//b":     "/a/b",
 		"/a/./b":    "/a/b",
 		"/a/b/../c": "/a/c",
-		// 逆斜線は区切りではなく、名前の一部として扱う。
+		// バックスラッシュは区切りではなく、名前の一部として扱う。
 		"\\a\\b":    "/\\a\\b",
 		"/日本語/ファイル": "/日本語/ファイル",
 	}
@@ -453,12 +453,12 @@ func TestClassifySummary(t *testing.T) {
 		{"path/conflict/file/", storage.ErrExist, storage.ClassPermanent},
 		{"path/insufficient_space/", nil, storage.ClassPermanent},
 		{"too_many_write_operations/", nil, storage.ClassRateLimit},
-		{"知らないもの/", nil, storage.ClassUnknown},
+		{"未定義のエラー/", nil, storage.ClassUnknown},
 	}
 	for _, tt := range tests {
 		got := classifySummary(tt.summary)
 		if !errors.Is(got.sentinel, tt.sentinel) {
-			t.Errorf("classifySummary(%q) の番兵 = %v, want %v", tt.summary, got.sentinel, tt.sentinel)
+			t.Errorf("classifySummary(%q) の判定用のエラー = %v, want %v", tt.summary, got.sentinel, tt.sentinel)
 		}
 		if got.class != tt.class {
 			t.Errorf("classifySummary(%q) の種類 = %v, want %v", tt.summary, got.class, tt.class)
@@ -470,7 +470,7 @@ func TestClassifySummary(t *testing.T) {
 //
 // Dropbox は登録された文字列との完全一致でしか照合せず、外れると認可画面が
 // invalid redirect uri を出すだけで、こちらのログには何も残りません。
-// 以前ここが既定の 127.0.0.1 のままで、案内は localhost を書いていたため、
+// 以前ここがデフォルトの 127.0.0.1 のままで、案内は localhost を書いていたため、
 // 手順どおりに登録しても認可が通りませんでした。
 func TestLoginFlowRedirectMatchesRegisteredURIs(t *testing.T) {
 	flow := loginFlow(auth.DropboxOAuth2Config(auth.ClientCredentials{ClientID: "key"}), auth.LoginOptions{})

@@ -46,14 +46,14 @@ func (s *Storage) wrapErr(op, path string, err error) error {
 	}
 }
 
-// verdict は失敗の見立てです。
+// verdict は失敗の判定結果です。
 type verdict struct {
-	// sentinel は対応する番兵エラーです。該当するものがなければ nil です。
+	// sentinel は対応する判定用のエラーです。該当するものがなければ nil です。
 	sentinel error
 	class    storage.Class
 }
 
-// classify はエラーの見立てを求めます。
+// classify はエラーの判定結果を求めます。
 func classify(err error) verdict {
 	switch {
 	case errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded):
@@ -156,7 +156,7 @@ func isNotFound(err error) bool {
 
 // isConnectionBroken は、その接続を使い回せなくなったかを返します。
 //
-// 壊れた接続を戻すと、次に借りた側まで巻き添えになります。
+// 異常な接続を戻すと、次に借りた側まで一緒に失敗します。
 func isConnectionBroken(err error) bool {
 	if err == nil {
 		return false
@@ -178,6 +178,6 @@ func isConnectionBroken(err error) bool {
 	if errors.As(err, &netErr) {
 		return true
 	}
-	// 応答の形が壊れている場合も、以降のやりとりが噛み合わなくなる。
+	// 応答の形式が正しくない場合も、以降のやりとりの対応がずれてしまう。
 	return strings.Contains(err.Error(), "unexpected response")
 }

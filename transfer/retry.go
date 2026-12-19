@@ -15,14 +15,14 @@ type RetryPolicy struct {
 	MaxAttempts int
 	// Wait は再試行までの待ち時間です。
 	Wait time.Duration
-	// Backoff を真にすると、待ち時間を試行ごとに倍にします（ゆらぎ付き）。
-	// 偽なら Wait のまま一定です。
+	// Backoff を true にすると、待ち時間を試行ごとに倍にします（ゆらぎ付き）。
+	// false なら Wait のまま一定です。
 	Backoff bool
 	// MaxWait は待ち時間の上限です。Backoff のときに使います。
 	MaxWait time.Duration
 }
 
-// DefaultRetryPolicy は既定の再試行の設定です。
+// DefaultRetryPolicy はデフォルトの再試行の設定です。
 func DefaultRetryPolicy() RetryPolicy {
 	return RetryPolicy{
 		MaxAttempts: 3,
@@ -35,7 +35,7 @@ func DefaultRetryPolicy() RetryPolicy {
 // waitFor は attempt 回目の失敗のあとに待つ時間を返します。
 //
 // サーバーから待ち時間を指示されている場合はそちらを優先します。
-// 指示を無視して短い間隔で叩き直すと、制限の対象となる要求が増えるだけで
+// 指示を無視して短い間隔で呼び出し直すと、制限の対象となる要求が増えるだけで
 // かえって遅くなります。
 func (p RetryPolicy) waitFor(attempt int, err error) time.Duration {
 	wait := p.Wait

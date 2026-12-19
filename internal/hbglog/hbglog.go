@@ -32,7 +32,7 @@ type Options struct {
 	MinLevel slog.Level
 	// Mode は出力の分け方です。
 	Mode Mode
-	// MaxSizeBytes は 1 ファイルの上限です。0 なら既定値。
+	// MaxSizeBytes は 1 ファイルの上限です。0 ならデフォルト値。
 	MaxSizeBytes int64
 	// MaxBackups は保持する世代数です。
 	MaxBackups int
@@ -56,7 +56,7 @@ var (
 	current *Logger
 )
 
-// Init はログを初期化し、slog の既定のロガーに設定します。
+// Init はログを初期化し、slog のデフォルトのロガーに設定します。
 //
 // MinLevel が LevelNone の場合はファイルを作らず、何も出力しません。
 func Init(opts Options) (*Logger, error) {

@@ -97,7 +97,7 @@ func (p *connPool) put(conn *ftpc.ServerConn) {
 	<-p.slots
 }
 
-// discard は壊れた接続を捨てます。
+// discard は異常な接続を捨てます。
 func (p *connPool) discard(conn *ftpc.ServerConn) {
 	_ = conn.Quit()
 	<-p.slots
@@ -137,7 +137,7 @@ func dial(ctx context.Context, cfg Config) (*ftpc.ServerConn, error) {
 
 	switch cfg.tls() {
 	case TLSExplicit:
-		// AUTH TLS で暗号化に切り替える。既定はこちら。
+		// AUTH TLS で暗号化に切り替える。デフォルトはこちら。
 		options = append(options, ftpc.DialWithExplicitTLS(cfg.tlsConfig()))
 	case TLSImplicit:
 		// はじめから暗号化された通信路で繋ぐ。
@@ -168,7 +168,7 @@ func dial(ctx context.Context, cfg Config) (*ftpc.ServerConn, error) {
 func (c Config) tlsConfig() *tls.Config {
 	return &tls.Config{
 		ServerName: c.Host,
-		//nolint:gosec // 利用者が明示的に選んだ場合にだけ真になる
+		//nolint:gosec // 利用者が明示的に選んだ場合にだけ true になる
 		InsecureSkipVerify: c.InsecureSkipVerify,
 		MinVersion:         tls.VersionTLS12,
 	}

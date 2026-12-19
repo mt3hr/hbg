@@ -18,7 +18,7 @@ var configCmd = &cobra.Command{
 	Long: `設定ファイルの作成・場所の確認を行います。
 
 hbg は設定・認証情報・ログ・キャッシュをすべて 1 つのディレクトリに
-まとめて保存します。既定は $HOME/hbg で、環境変数 HBG_HOME で変更できます。`,
+まとめて保存します。デフォルトは $HOME/hbg で、環境変数 HBG_HOME で変更できます。`,
 }
 
 var configInitCmd = &cobra.Command{
@@ -80,7 +80,7 @@ var configPathCmd = &cobra.Command{
 	},
 }
 
-// existenceMark はパスの存在有無を表す短い印を返します。
+// existenceMark はパスの存在有無を表す短い文字列を返します。
 func existenceMark(path string) string {
 	info, err := os.Stat(path)
 	if err != nil {
@@ -102,7 +102,7 @@ func init() {
 }
 
 // warnf は警告を標準エラー出力に書きます。
-// 標準出力はコマンドの結果を流すために空けておきます。
+// 標準出力はコマンドの結果を出力するために空けておきます。
 func warnf(format string, a ...any) {
 	fmt.Fprintf(os.Stderr, "hbg: 警告: "+format+"\n", a...)
 }

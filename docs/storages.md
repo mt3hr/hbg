@@ -10,10 +10,10 @@
 | 更新時刻の保持 | ○ | ○（秒） | ○（ミリ秒） | ○（ミリ秒） | ○（秒） | ○（100ns） | △（preset 次第） | △（MFMT 次第） | ○（項目に保存） |
 | ハッシュ | sha256 / md5 / sha1 / dropbox | dropbox | sha256 / sha1 / md5 | － | － | － | － | － | md5 |
 | サーバー側コピー | － | ○ | ○ | － | － | － | ○ | － | ○ |
-| 移動・改名 | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○（コピーして削除） |
+| 移動・名前の変更 | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○（コピーして削除） |
 | 途中からの読み出し | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
 | 分割送信 | － | ○ | ○ | ○ | － | － | － | － | ○ |
-| 空のディレクトリ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | △（印を書く） |
+| 空のディレクトリ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | △（マーカーを書く） |
 
 `--checksum` は両側に共通して使えるハッシュがある組み合わせでのみ動きます。
 ローカルは dropbox 形式のハッシュも計算できるので、ローカルと Dropbox、
@@ -40,11 +40,11 @@ storages:
 ```
 
 ホスト鍵は `$HOME/hbg/configs/known_hosts` で確かめます。
-`~/.ssh/known_hosts` を既定にしていないのは、hbg が他の道具の設定を
+`~/.ssh/known_hosts` をデフォルトにしていないのは、hbg が他のツールの設定を
 書き換えないためです。使いたい場合は `known_hosts_file` で指定してください。
 
 はじめて接続するときは記録がないので拒否されます。
-`strict_host_key_checking: accept-new` を指定すると、鍵の指紋を
+`strict_host_key_checking: accept-new` を指定すると、鍵のフィンガープリントを
 表示したうえで記録し、次回からはその鍵とだけ接続します。
 **記録済みの鍵が変わった場合は `accept-new` でも拒否します。**
 
@@ -66,12 +66,12 @@ storages:
     # tls: explicit          # explicit / implicit / none
     # insecure_skip_verify: false
     # disable_epsv: false    # 古いサーバー向け
-    # disable_mlsd: false    # 一覧の形が壊れているサーバー向け
+    # disable_mlsd: false    # 一覧の形式が正しくないサーバー向け
     # max_conns: 4
     # root: 起点にするディレクトリ
 ```
 
-**既定で `AUTH TLS` による暗号化を試みます。** FTP は本来、合言葉も
+**デフォルトで `AUTH TLS` による暗号化を試みます。** FTP は本来、パスワードも
 中身も平文で流れます。相手が暗号化に応じない場合は `tls: none` を
 明示してください。
 
@@ -79,7 +79,7 @@ FTP は1つの接続で1つのやりとりしかできないので、同時に�
 接続を開きます。`max_conns` で上限を決められます。
 
 更新時刻は相手が `MFMT` に応じる場合に保持されます。応じない場合は
-「保持できない」と申告するので、`--compare modtime`（既定）を指定すると
+「保持できない」と申告するので、`--compare modtime`（デフォルト）を指定すると
 起動時にエラーになります。
 
 ## OneDrive の指定
@@ -118,7 +118,7 @@ storages:
     # root: 起点にするディレクトリ
 ```
 
-Nextcloud などではアプリ用の合言葉を発行して使ってください。
+Nextcloud などではアプリパスワードを発行して使ってください。
 
 ### 更新時刻について
 
@@ -131,7 +131,7 @@ Nextcloud と ownCloud だけは `X-OC-Mtime` という独自のヘッダを
 
 `preset: generic` のまま書き込む場合、hbg は「更新時刻を保持できない」と
 判断して起動時にエラーにします。`--compare size` を指定してください。
-黙ってサイズだけの比較に落とすと、比較したつもりで比較されていない
+警告なしにサイズだけの比較へ切り替えると、比較したつもりで比較されていない
 状態になるためです。
 
 ## SMB の指定
@@ -142,7 +142,7 @@ Windows のファイル共有・Samba に繋ぎます。
 storages:
   - name: nas
     type: smb
-    host: 計算機の名前
+    host: ホスト名（サーバー名・PC 名）
     share: 共有の名前
     user: ログイン名
     password: ${SMB_PASSWORD}
@@ -151,8 +151,8 @@ storages:
     # root: 起点にするディレクトリ
 ```
 
-`\\計算機\共有` という書き方は受け付けません。Windows のパスの書き方と
-ファイル名の区切りが混ざって、どこまでが計算機名でどこからが共有名なのか
+`\\サーバー名\共有名` という書き方は受け付けません。Windows のパスの書き方と
+ファイル名の区切りが混ざって、どこまでがホスト名でどこからが共有名なのか
 決められなくなるためです。`host` と `share` に分けて書いてください。
 
 ログイン情報は `$HOME/hbg/credentials/smb_<名前>.yaml` にも置けます。
@@ -173,17 +173,17 @@ SMB1 しか話せない古い NAS には繋げません。その場合は OS 側
 ## S3 互換の指定
 
 Amazon S3 のほか、Cloudflare R2・Backblaze B2・MinIO・Wasabi など、
-同じ口を持つものに使えます。
+同じ API を持つものに使えます。
 
 ```yaml
 storages:
   - name: s3
     type: s3
     provider: aws       # aws / r2 / b2 / minio / wasabi / other
-    bucket: 入れ物の名前
+    bucket: バケットの名前
     region: ap-northeast-1
     # endpoint: 接続先（提供元から決まる場合は不要）
-    # account_id: Cloudflare R2 の口座ID
+    # account_id: Cloudflare R2 のアカウントID
     # access_key_id: ${AWS_ACCESS_KEY_ID}
     # secret_access_key: ${AWS_SECRET_ACCESS_KEY}
     # profile: ~/.aws のどの設定を使うか
@@ -191,7 +191,7 @@ storages:
     # storage_class: STANDARD
     # list_metadata: head
     # directory_markers: true
-    # root: 起点にする接頭辞
+    # root: 起点にするプレフィックス
 ```
 
 認証情報は次の順で探します。
@@ -210,10 +210,10 @@ secret_access_key: ...
 
 オブジェクトストレージが持つ時刻は「書き込まれた時刻」で、元のファイルの
 更新時刻とは別ものです。hbg は元の時刻を `x-amz-meta-mtime` に入れておき、
-そちらを比較に使います。書式は rclone と同じなので、同じ入れ物を
-両方の道具から使えます。
+そちらを比較に使います。書式は rclone と同じなので、同じバケットを
+両方のツールから使えます。
 
-ただし一覧の応答にはこの項目が含まれないため、既定
+ただし一覧の応答にはこの項目が含まれないため、デフォルト
 （`list_metadata: head`）では1件ずつ問い合わせます。要求の回数が
 件数ぶん増えるので、気になる場合は `list_metadata: none` を指定してください。
 そのかわり比較には書き込まれた時刻が使われ、S3 から取り出す向きの
@@ -224,7 +224,7 @@ secret_access_key: ...
 オブジェクトストレージにディレクトリはありません。`写真/2024/a.jpg` の
 ような名前を `/` で切って、階層があるかのように見せているだけです。
 
-中身のないディレクトリを表すために、既定では末尾が `/` の空のオブジェクトを
+中身のないディレクトリを表すために、デフォルトでは末尾が `/` の空のオブジェクトを
 書きます（rclone と同じ）。不要なら `directory_markers: false` にしてください。
 
 ## Google Drive の指定
@@ -239,8 +239,8 @@ storages:
 ```
 
 Google ドキュメント・スプレッドシートなどの独自形式は、実体のファイルを
-持たないためそのままでは取り出せません。`native_files: error`（既定）では
+持たないためそのままでは取り出せません。`native_files: error`（デフォルト）では
 一覧には出るものの、読もうとした時点で失敗として報告されます。
 `skip` を指定すると一覧から外れ、転送の対象になりません。
 
-削除は既定でゴミ箱に入ります。
+削除はデフォルトでゴミ箱に入ります。

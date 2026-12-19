@@ -24,7 +24,7 @@ type Bars struct {
 	total *mpb.Bar
 
 	mu sync.Mutex
-	// scan は走査中だけ出す行です。走査が終わると消します。
+	// scan はスキャン中だけ出す行です。スキャンが終わると消します。
 	scan *mpb.Bar
 	// ファイルごとのバーの本数を抑える
 	visible  int
@@ -41,21 +41,21 @@ type Bars struct {
 type BarsOptions struct {
 	// Writer は書き出し先です。nil なら標準エラー出力。
 	Writer io.Writer
-	// MaxBars は同時に出すファイルごとのバーの本数です。0 なら既定値。
+	// MaxBars は同時に出すファイルごとのバーの本数です。0 ならデフォルト値。
 	MaxBars int
-	// ForceTTY を真にすると、書き出し先が端末でなくてもバーを描きます。
+	// ForceTTY を true にすると、書き出し先が端末でなくてもバーを描きます。
 	//
 	// mpb は端末でない場合に自動更新を行わないので、
 	// --progress always のように明示的に指示された場合はこれを立てます。
 	ForceTTY bool
-	// BarDelay はファイルごとのバーを出すまでの待ちです。0 なら既定値。
+	// BarDelay はファイルごとのバーを出すまでの待ちです。0 ならデフォルト値。
 	BarDelay time.Duration
 }
 
-// DefaultMaxBars はファイルごとのバーの既定の本数です。
+// DefaultMaxBars はファイルごとのバーのデフォルトの本数です。
 const DefaultMaxBars = 8
 
-// DefaultBarDelay はファイルごとのバーを出すまでの既定の待ちです。
+// DefaultBarDelay はファイルごとのバーを出すまでのデフォルトの待ちです。
 //
 // すぐ終わるファイルにまでバーを出すと、行が増えたり減ったりを
 // 描き直しのたびに繰り返して画面が落ち着きません。少し待って、
@@ -90,9 +90,9 @@ func NewBars(opts BarsOptions) *Bars {
 
 	// PopCompletedMode は使わない。
 	//
-	// あれは終わったバーを画面に残したまま上へ流す仕組みで、
+	// あれは終わったバーを画面に残したまま上へ送る仕組みで、
 	// BarRemoveOnComplete より優先される。失敗や中断で
-	// 止めたバーまで書き途中のまま端末に焼き付いてしまうので、
+	// 止めたバーまで書き途中のまま端末に残ってしまうので、
 	// 消えるべきものが消えるようにここでは使わない。
 	p := mpb.New(containerOpts...)
 
@@ -110,7 +110,7 @@ func NewBars(opts BarsOptions) *Bars {
 
 // newTotalBar は全体の進みぐあいを表すバーを作ります。
 //
-// 走査と転送が並行するので、総量は途中で増えていきます。
+// スキャンと転送が並行するので、総量は途中で増えていきます。
 // mpb では SetTotal を繰り返し呼ぶことでこれを表現します。
 func (b *Bars) newTotalBar() *mpb.Bar {
 	return b.p.New(0,
@@ -140,15 +140,15 @@ func (b *Bars) newTotalBar() *mpb.Bar {
 	)
 }
 
-// newScanBar は走査の進みぐあいを表す行を作ります。
-// 総数が分からないので、バーではなく回転する印にします。
+// newScanBar はスキャンの進みぐあいを表す行を作ります。
+// 総数が分からないので、バーではなく回転する記号にします。
 func (b *Bars) newScanBar() *mpb.Bar {
 	return b.p.New(0,
 		mpb.SpinnerStyle(),
 		mpb.BarRemoveOnComplete(),
-		// 回る印は1桁ぶんだけにする。
+		// 回転する記号は1桁ぶんだけにする。
 		// 指定しないと行の幅いっぱいに広げられ、
-		// 印と件数の間が大きく空いてしまう。
+		// 記号と件数の間が大きく空いてしまう。
 		mpb.BarWidth(1),
 		// 全体のバーのすぐ下に置く
 		mpb.BarPriority(math.MinInt+1),
@@ -159,7 +159,7 @@ func (b *Bars) newScanBar() *mpb.Bar {
 			decor.Any(func(decor.Statistics) string {
 				text := fmt.Sprintf("%d件 / %s（%dディレクトリ）",
 					b.stat.scanFiles.Load(), HumanBytes(b.stat.scanBytes.Load()), b.stat.scanDirs.Load())
-				// 転送の要否は走査しながら判断するので、
+				// 転送の要否はスキャンしながら判断するので、
 				// スキップの数もここに出す。全体のバーが速く進む
 				// 理由が分からないと、進みぐあいを信じられない。
 				if n := b.stat.skipFiles.Load(); n > 0 {
@@ -171,10 +171,10 @@ func (b *Bars) newScanBar() *mpb.Bar {
 	)
 }
 
-// ScanStarted は走査の開始を伝えます。
+// ScanStarted はスキャンの開始を伝えます。
 //
 // 全体のやり直しでもう一度呼ばれることがあるので、
-// そのたびに走査の行を作り直します。
+// そのたびにスキャンの行を作り直します。
 func (b *Bars) ScanStarted() {
 	b.stat.beginScan()
 
@@ -206,14 +206,14 @@ func (b *Bars) ScanDone(dirs, files int64, bytes int64) {
 	if scan == nil {
 		return
 	}
-	// 走査の行を消す。消えたあとも分かるように、結果は一行残す。
+	// スキャンの行を消す。消えたあとも分かるように、結果は一行残す。
 	scan.Abort(true)
 	b.logScanResult()
 }
 
-// logScanResult は走査の結果を一行残します。
+// logScanResult はスキャンの結果を一行残します。
 //
-// 走査の行は消えてしまうので、何件のうち何件を転送しないと
+// スキャンの行は消えてしまうので、何件のうち何件を転送しないと
 // 判断したのかが分からなくなります。あとから読めるように書き出します。
 func (b *Bars) logScanResult() {
 	files, bytes := b.stat.scanFiles.Load(), b.stat.scanBytes.Load()
@@ -263,7 +263,7 @@ func (b *Bars) Logf(format string, a ...any) {
 // Done は転送が終わったことを伝えます。
 //
 // ここではバーを完了させません。--retry-pass では転送のあとに
-// もう一度走査から始まるので、完了させると以後の表示が止まります。
+// もう一度スキャンから始まるので、完了させると以後の表示が止まります。
 // 最後の後始末は Close で行います。
 func (b *Bars) Done(_ Summary) {
 	b.stat.finished.Store(true)
@@ -457,7 +457,7 @@ func (t *barTracker) Abort() {
 	t.mu.Unlock()
 
 	// 途中まで描いたバーは消す。残すと、書きかけの姿が
-	// そのまま端末に焼き付いてしまう。
+	// そのまま端末に残ってしまう。
 	if bar != nil {
 		bar.Abort(true)
 	}
@@ -502,7 +502,7 @@ func (t *barTracker) Finish() {
 //
 // 文字数ではなく幅で数えます。日本語のように1文字で2桁ぶんの幅を
 // とる文字があるので、文字数で切ると行ごとに長さがそろわず、
-// バーの右端が揃わなくなります。末尾のほうが見分けやすいので前を落とします。
+// バーの右端が揃わなくなります。末尾のほうが見分けやすいので前を省きます。
 func elide(s string, limit int) string {
 	if runewidth.StringWidth(s) <= limit {
 		return s

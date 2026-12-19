@@ -148,7 +148,7 @@ func TestGoogleAuthCodeOptionsRequestsOfflineAccess(t *testing.T) {
 // 登録手順に載せた URI と、実際に認可要求へ載せる URI が一致することを
 // 確かめます。
 //
-// Dropbox は完全一致でしか照合しないので、片方だけ直すと
+// Dropbox は完全一致でしか一致と判定しないので、片方だけ直すと
 // 認可画面で invalid redirect uri になります。原因は Dropbox 側にしか
 // 出ないため、ここで固定しておかないと気づけません。
 func TestDropboxRedirectURIsMatchInstructions(t *testing.T) {
@@ -220,7 +220,7 @@ func TestEveryOAuthProviderHasInstructions(t *testing.T) {
 
 // 資料に載せたリダイレクト URI も、コードと一致していることを確かめます。
 //
-// 案内の文面は組み立てているのでずれませんが、資料は手で書くのでずれます。
+// 案内の文面は組み立てているのでずれませんが、資料は手動で書くのでずれます。
 // 利用者は資料を見て登録するので、ずれれば同じ目に遭います。
 func TestDocsListSameRedirectURIs(t *testing.T) {
 	docs := []string{

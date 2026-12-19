@@ -44,14 +44,14 @@ hbg copy --retry 3 --retry-wait 5s --retry-pass 2 local:C:/hoge dropbox:/hbg
 			// コロンで区切って、前がstorageの名前、後がpath
 			srcSplit := strings.SplitN(srcInfo, ":", 2)
 			if len(srcSplit) < 2 {
-				return withExitCode(ExitUsage, fmt.Errorf("srcpathの記述が変です: %q（storage:path の形式で指定してください）", srcInfo))
+				return withExitCode(ExitUsage, fmt.Errorf("srcpathの形式が正しくありません: %q（storage:path の形式で指定してください）", srcInfo))
 			}
 			copyOpt.srcStorage = srcSplit[0]
 			copyOpt.srcPath = srcSplit[1]
 
 			destSplit := strings.SplitN(destInfo, ":", 2)
 			if len(destSplit) < 2 {
-				return withExitCode(ExitUsage, fmt.Errorf("destpathの記述が変です: %q（storage:path の形式で指定してください）", destInfo))
+				return withExitCode(ExitUsage, fmt.Errorf("destpathの形式が正しくありません: %q（storage:path の形式で指定してください）", destInfo))
 			}
 			copyOpt.destStorage = destSplit[0]
 			copyOpt.destDirPath = destSplit[1]
@@ -112,7 +112,7 @@ hbg copy --retry 3 --retry-wait 5s --retry-pass 2 local:C:/hoge dropbox:/hbg
 	}{}
 )
 
-// defaultIgnores は既定で無視するファイル名です。
+// defaultIgnores はデフォルトで無視するファイル名です。
 var defaultIgnores = []string{
 	".nomedia",
 	"desktop.ini",
@@ -147,7 +147,7 @@ func registerTransferFlags(fs *pflag.FlagSet) {
 	fs.StringArrayVar(&copyOpt.include, "include", nil, "このパターンに一致するものだけを転送する")
 	fs.StringArrayVar(&copyOpt.exclude, "exclude", nil, "このパターンに一致するものを転送しない")
 	fs.BoolVar(&copyOpt.jsonOut, "json", false,
-		"結果を1行1件の JSON で標準出力へ流す（人向けの表示は標準エラーへ）")
+		"結果を1行1件の JSON で標準出力へ書き出す（人向けの表示は標準エラーへ）")
 
 	fs.StringVar(&copyOpt.minSize, "min-size", "", "これより小さいファイルを転送しない（例: 1M）")
 	fs.StringVar(&copyOpt.maxSize, "max-size", "", "これより大きいファイルを転送しない（例: 1G）")
@@ -166,7 +166,7 @@ func registerTransferFlags(fs *pflag.FlagSet) {
 	fs.StringVar(&copyOpt.progress, "progress", "auto",
 		"進捗の表示 (auto, always, never, none)")
 	fs.IntVar(&copyOpt.progressBars, "progress-bars", 0,
-		"同時に表示するファイルごとのバーの本数（0で既定値）")
+		"同時に表示するファイルごとのバーの本数（0でデフォルト値）")
 	fs.DurationVar(&copyOpt.stats, "stats", 30*time.Second,
 		"進捗バーを使わないときに集計を表示する間隔（0で表示しない）")
 	fs.BoolVarP(&copyOpt.quiet, "quiet", "q", false, "進捗を表示しない")
@@ -253,7 +253,7 @@ func runTransfer(cmd *cobra.Command, deleteExtraneous bool) error {
 		OnTransfer:      logTransferEvent(srcStorage.Type(), destStorage.Type()),
 	}
 
-	// --json のときは、機械向けの出力を標準出力へ流す。
+	// --json のときは、機械向けの出力を標準出力へ書き出す。
 	// 人向けのまとめは出さない。混ざると読み取れなくなるため。
 	var jsonw *jsonWriter
 	if copyOpt.jsonOut {

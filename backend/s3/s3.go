@@ -1,11 +1,11 @@
 // Package s3 は S3 互換のオブジェクトストレージを storage.Storage として
 // 実装します。Amazon S3 のほか、Cloudflare R2・Backblaze B2・MinIO・
-// Wasabi など、同じ口を持つものに使えます。
+// Wasabi など、同じ API を持つものに使えます。
 //
 // オブジェクトストレージにはディレクトリという仕組みがありません。
 // あるのは名前と中身の対だけで、"写真/2024/a.jpg" のような名前を
 // 区切り文字で切って、あたかも階層があるかのように見せています。
-// この見せかけをここで作ります。
+// この階層の見せ方をここで作ります。
 package s3
 
 import (
@@ -34,13 +34,13 @@ const Type = "s3"
 // オブジェクトストレージが持つ時刻は「書き込まれた時刻」で、
 // 元のファイルの更新時刻とは別ものです。同期の判断には元の時刻が
 // 要るので、利用者定義の項目として一緒に置いておきます。
-// 名前と書式は rclone に合わせてあり、同じ入れ物を両方から使えます。
+// 名前と書式は rclone に合わせてあり、同じバケットを両方から使えます。
 const mtimeMeta = "mtime"
 
 // md5Meta は元のファイルの MD5 を入れておく項目です。
 //
 // 分割して送った場合、ETag は MD5 になりません。転送元で分かって
-// いるなら、ここに控えておくと内容の照合に使えます。
+// いるなら、ここに記録しておくと内容の比較に使えます。
 const md5Meta = "md5chksum"
 
 // listPageSize は一覧が1回に要求する件数です。
@@ -52,7 +52,7 @@ const headConcurrency = 8
 // minPartSize は分割送信の1つぶんの下限です。S3 の決まりです。
 const minPartSize = 5 * 1024 * 1024
 
-// defaultPartSize は分割送信の1つぶんの既定の大きさです。
+// defaultPartSize は分割送信の1つぶんのデフォルトの大きさです。
 const defaultPartSize = 16 * 1024 * 1024
 
 // Storage は S3 互換のオブジェクトストレージです。
@@ -60,7 +60,7 @@ type Storage struct {
 	name   string
 	client *awss3.Client
 	bucket string
-	// root は入れ物の中での起点です。末尾に "/" は付きません。
+	// root はバケットの中での起点です。末尾に "/" は付きません。
 	root string
 
 	listMetadata     string
@@ -72,7 +72,7 @@ type Storage struct {
 
 // New は S3 互換ストレージに接続します。
 //
-// ここでは通信しません。入れ物があるかどうかは最初の操作で分かります。
+// ここでは通信しません。バケットがあるかどうかは最初の操作で分かります。
 func New(ctx context.Context, cfg Config) (*Storage, error) {
 	if err := cfg.validate(); err != nil {
 		return nil, fmt.Errorf("s3 %s: %w", cfg.Name, err)
@@ -146,7 +146,7 @@ func (s *Storage) key(p string) string {
 	return s.root + "/" + p
 }
 
-// dirPrefix はディレクトリを表す接頭辞を返します。末尾は "/" です。
+// dirPrefix はディレクトリを表すプレフィックスを返します。末尾は "/" です。
 func (s *Storage) dirPrefix(p string) string {
 	k := s.key(p)
 	if k == "" {
@@ -182,7 +182,7 @@ func cleanPath(p string) string {
 
 // List はディレクトリの直下を1件ずつ fn に渡します。
 //
-// 区切り文字を指定して問い合わせると、同じ接頭辞を持つものが
+// 区切り文字を指定して問い合わせると、同じプレフィックスを持つものが
 // ひとまとめにされて返ってきます。これをディレクトリとして見せます。
 func (s *Storage) List(ctx context.Context, dir string, fn func(storage.FileInfo) error) error {
 	prefix := s.dirPrefix(dir)
@@ -222,7 +222,7 @@ func (s *Storage) List(ctx context.Context, dir string, fn func(storage.FileInfo
 		for _, obj := range objects {
 			found = true
 			if obj.marker {
-				// ディレクトリを表す印そのもの。中身ではない。
+				// ディレクトリを表すマーカーそのもの。中身ではない。
 				continue
 			}
 			if err := fn(obj.info(base)); err != nil {
@@ -233,7 +233,7 @@ func (s *Storage) List(ctx context.Context, dir string, fn func(storage.FileInfo
 
 	if !found && prefix != "" {
 		// 何も返ってこない場合、空のディレクトリなのか、
-		// そもそも無いのかを区別できない。印を確かめる。
+		// そもそも無いのかを区別できない。マーカーを確かめる。
 		if err := s.requireDir(ctx, dir); err != nil {
 			return err
 		}
@@ -268,7 +268,7 @@ func (o listedObject) info(base string) storage.FileInfo {
 //
 // 一覧の応答には利用者定義の項目が含まれないため、書き込み時の
 // 更新時刻を知るには1件ずつ問い合わせる必要があります。
-// 件数ぶんの往復が増えるので、まとめて並行に行います。
+// 件数ぶんの通信が増えるので、まとめて並行に行います。
 func (s *Storage) pageObjects(ctx context.Context, contents []s3types.Object, prefix string) ([]listedObject, error) {
 	out := make([]listedObject, len(contents))
 
@@ -318,7 +318,7 @@ func (s *Storage) pageObjects(ctx context.Context, contents []s3types.Object, pr
 func (s *Storage) requireDir(ctx context.Context, dir string) error {
 	prefix := s.dirPrefix(dir)
 
-	// 印がある、あるいは配下に何かあれば、ディレクトリとして存在する。
+	// マーカーがある、あるいは配下に何かあれば、ディレクトリとして存在する。
 	res, err := s.client.ListObjectsV2(ctx, &awss3.ListObjectsV2Input{
 		Bucket:  aws.String(s.bucket),
 		Prefix:  aws.String(prefix),
@@ -468,7 +468,7 @@ func (s *Storage) Put(ctx context.Context, p string, r io.Reader, meta storage.O
 		return nil, s.wrapErr("put", p, errors.New("ルートをファイルとして書き込むことはできません"))
 	}
 
-	// feature/s3/manager は「非推奨」と印が付いているが、
+	// feature/s3/manager は「非推奨」とされているが、
 	// 後継の feature/s3/transfermanager はまだ v0.x で、
 	// 予告なく形が変わりうる。落ち着くまではこちらを使う。
 	//nolint:staticcheck // 後継が安定するまで
@@ -518,7 +518,7 @@ func (s *Storage) metadataFor(meta storage.ObjectMeta) map[string]string {
 		out[mtimeMeta] = formatModTime(meta.ModTime)
 	}
 	if md5 := meta.Hashes[storage.MD5]; md5 != "" {
-		// 分割して送ると ETag が MD5 でなくなるので、控えておく。
+		// 分割して送ると ETag が MD5 でなくなるので、記録しておく。
 		out[md5Meta] = md5
 	}
 	return out
@@ -569,10 +569,10 @@ func metaModTime(meta map[string]string) (time.Time, bool) {
 
 // --- ディレクトリと削除 ---
 
-// Mkdir はディレクトリを表す印を書きます。
+// Mkdir はディレクトリを表すマーカーを書きます。
 //
 // オブジェクトストレージにディレクトリはないので、中身が入れば
-// 階層は勝手にできます。印を書くのは、空のディレクトリを
+// 階層は勝手にできます。マーカーを書くのは、空のディレクトリを
 // 表せるようにするためです。
 func (s *Storage) Mkdir(ctx context.Context, dir string) error {
 	if !s.directoryMarkers {
@@ -693,7 +693,7 @@ func (s *Storage) Hash(ctx context.Context, p string, ht storage.HashType) (stri
 
 	md5 := hashOf(head.Metadata, aws.ToString(head.ETag))
 	if md5 == "" {
-		// 分割して送られたもので、元の MD5 も控えられていない。
+		// 分割して送られたもので、元の MD5 も記録されていない。
 		// 求めるには中身を読み直すしかないので、できないと伝える。
 		return "", s.wrapErr("hash", p, fmt.Errorf(
 			"%w: 分割して書き込まれたため MD5 を取得できません", storage.ErrUnsupported))
@@ -719,7 +719,7 @@ func (s *Storage) ServerSideCopy(ctx context.Context, srcPath, dstPath string) (
 	return s.infoFromHead(dstPath, head), nil
 }
 
-// Move は内容を転送せずに移動・改名します。
+// Move は内容を転送せずに移動・名前の変更をします。
 func (s *Storage) Move(ctx context.Context, srcPath, dstPath string) error {
 	if _, err := s.ServerSideCopy(ctx, srcPath, dstPath); err != nil {
 		return err

@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-// expectedDropboxHash は仕様どおりに素朴に計算した参照実装です。
+// expectedDropboxHash は仕様どおりに単純に計算した参照実装です。
 // 逐次計算する実装と一致することを確かめるために使います。
 func expectedDropboxHash(data []byte) string {
 	digests := []byte{}
@@ -192,7 +192,7 @@ func TestCleanPath(t *testing.T) {
 		"/a/./b":  "/a/b",
 		"/a/../b": "/b",
 		"/a/b/":   "/a/b",
-		// 逆斜線は区切りではなく、名前の一部として扱う。
+		// バックスラッシュは区切りではなく、名前の一部として扱う。
 		// クラウドストレージではファイル名に使えるふつうの文字なので、
 		// 区切りに読み替えると別の場所のファイルになってしまう。
 		"a\\b": "/a\\b",

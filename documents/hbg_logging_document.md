@@ -21,7 +21,7 @@ copied  /photos/a.jpg   204813B
 failed  /photos/b.jpg   null
 ```
 
-| フラグ | 既定値 | 説明 |
+| フラグ | デフォルト値 | 説明 |
 | --- | --- | --- |
 | `--log` | `info` | `none`, `error`, `warn`, `info`, `transfer`, `debug`, `trace` |
 | `--log-stdout` | false | 標準出力にも書く |
@@ -34,4 +34,4 @@ failed  /photos/b.jpg   null
 
 ---
 
-[資料の在り処へ戻る](../README.md#資料の在り処)
+[資料の一覧へ戻る](../README.md#資料の一覧)

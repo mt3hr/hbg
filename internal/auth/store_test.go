@@ -64,7 +64,7 @@ func TestFileStore(t *testing.T) {
 			t.Fatalf("Load main: %v", err)
 		}
 		if main.AccessToken != "access" {
-			t.Errorf("別名の保存が既存を壊している: %q", main.AccessToken)
+			t.Errorf("別名の保存が既存の内容を変えている: %q", main.AccessToken)
 		}
 	})
 

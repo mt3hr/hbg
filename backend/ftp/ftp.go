@@ -1,7 +1,7 @@
 // Package ftp は FTP を storage.Storage として実装します。
 //
 // 古い NAS など、FTP しか話せない相手のためのものです。
-// 既定では AUTH TLS で暗号化します。
+// デフォルトでは AUTH TLS で暗号化します。
 package ftp
 
 import (
@@ -22,22 +22,22 @@ import (
 // Type はこのバックエンドの種別名です。
 const Type = "ftp"
 
-// partSuffix は書き込み中のファイルに付ける印です。
+// partSuffix は書き込み中のファイルに付ける末尾の文字列です。
 const partSuffix = ".hbgpart"
 
-// defaultPort は FTP の既定のポートです。
+// defaultPort は FTP のデフォルトのポートです。
 const defaultPort = 21
 
-// defaultMaxConns は同時に開く接続の既定の上限です。
+// defaultMaxConns は同時に開く接続のデフォルトの上限です。
 const defaultMaxConns = 4
 
 // 暗号化の仕方。
 const (
-	// TLSExplicit は AUTH TLS で暗号化に切り替えます。既定です。
+	// TLSExplicit は AUTH TLS で暗号化に切り替えます。デフォルトです。
 	TLSExplicit = "explicit"
 	// TLSImplicit ははじめから暗号化された通信路で繋ぎます。
 	TLSImplicit = "implicit"
-	// TLSNone は暗号化しません。合言葉が平文で流れます。
+	// TLSNone は暗号化しません。パスワードが平文で流れます。
 	TLSNone = "none"
 )
 
@@ -52,22 +52,22 @@ type Config struct {
 	Port int
 	// User はログイン名です。省略すると anonymous です。
 	User string
-	// Password は合言葉です。
+	// Password はパスワードです。
 	// 設定ファイルへの直接記述は避け、${環境変数} での指定を推奨します。
 	Password string
 
 	// TLS は暗号化の仕方です。
-	// "explicit"（既定）、"implicit"、"none" のいずれかです。
+	// "explicit"（デフォルト）、"implicit"、"none" のいずれかです。
 	TLS string
-	// InsecureSkipVerify を真にすると、証明書を確かめません。
+	// InsecureSkipVerify を true にすると、証明書を確かめません。
 	// 自己署名の証明書を使っている相手向けです。
 	InsecureSkipVerify bool
 
-	// DisableEPSV を真にすると、拡張の受け身の接続を使いません。
+	// DisableEPSV を true にすると、拡張パッシブモードを使いません。
 	// 古いサーバー向けです。
 	DisableEPSV bool
-	// DisableMLSD を真にすると、機械向けの一覧を使いません。
-	// 一覧の形が壊れているサーバー向けです。
+	// DisableMLSD を true にすると、機械向けの一覧を使いません。
+	// 一覧の形式が正しくないサーバー向けです。
 	DisableMLSD bool
 
 	// MaxConns は同時に開く接続の上限です。0 なら 4 です。
@@ -244,7 +244,7 @@ func (s *Storage) withConn(ctx context.Context, fn func(*ftpc.ServerConn) error)
 
 	err = fn(conn)
 	if isConnectionBroken(err) {
-		// 壊れた接続を使い回すと、次の操作まで巻き添えになる。
+		// 異常な接続を使い回すと、次の操作まで一緒に失敗する。
 		s.pool.discard(conn)
 		return err
 	}
@@ -399,7 +399,7 @@ func (r *pooledReader) Close() error {
 	return err
 }
 
-// readCloser は読み手と閉じ手を組み合わせます。
+// readCloser はReader と Closer を組み合わせます。
 type readCloser struct {
 	io.Reader
 	io.Closer
@@ -462,7 +462,7 @@ func (s *Storage) Put(ctx context.Context, p string, r io.Reader, meta storage.O
 
 // replace は一時ファイルを本来の場所へ移します。
 //
-// FTP の改名は置き換え先があると失敗します。先にどけるので、
+// FTP の名前の変更は置き換え先があると失敗します。先に削除するので、
 // ごく短い間ですが置き換え先が存在しない時間ができます。
 func replace(conn *ftpc.ServerConn, tmp, dst string) error {
 	if err := conn.Rename(tmp, dst); err == nil {
@@ -652,7 +652,7 @@ func meaningfulEntries(entries []*ftpc.Entry) []*ftpc.Entry {
 	return out
 }
 
-// Move はサーバー上でファイルを移動・改名します。
+// Move はサーバー上でファイルの移動・名前の変更をします。
 func (s *Storage) Move(ctx context.Context, srcPath, dstPath string) error {
 	dst := s.full(dstPath)
 	if err := s.ensureDir(ctx, path.Dir(dst)); err != nil {

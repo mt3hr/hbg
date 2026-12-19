@@ -238,10 +238,10 @@ func TestBarsFailedFileFillsTotal(t *testing.T) {
 	}
 }
 
-// やり直しのときに、走査の行が作り直されることを確認します。
+// やり直しのときに、スキャンの行が作り直されることを確認します。
 //
-// 走査が終わるたびに行を消すので、作り直さないと
-// 2回目以降の走査の様子が見えなくなります。
+// スキャンが終わるたびに行を消すので、作り直さないと
+// 2回目以降のスキャンの様子が見えなくなります。
 func TestBarsScanLineReturnsOnRescan(t *testing.T) {
 	buf := &syncBuffer{}
 	b := NewBars(BarsOptions{Writer: buf, ForceTTY: true})
@@ -255,7 +255,7 @@ func TestBarsScanLineReturnsOnRescan(t *testing.T) {
 	gone := b.scan == nil
 	b.mu.Unlock()
 	if !gone {
-		t.Error("走査が終わったのに行が残っている")
+		t.Error("スキャンが終わったのに行が残っている")
 	}
 
 	b.ScanStarted()
@@ -263,7 +263,7 @@ func TestBarsScanLineReturnsOnRescan(t *testing.T) {
 	back := b.scan != nil
 	b.mu.Unlock()
 	if !back {
-		t.Error("やり直しの走査で行が作られていない")
+		t.Error("やり直しのスキャンで行が作られていない")
 	}
 }
 

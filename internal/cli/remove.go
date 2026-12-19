@@ -21,7 +21,7 @@ var (
 			targetSplit := strings.SplitN(targetInfo, ":", 2)
 
 			if len(targetSplit) < 2 {
-				return withExitCode(ExitUsage, fmt.Errorf("pathの記述が変です: %q（storage:path の形式で指定してください）", targetInfo))
+				return withExitCode(ExitUsage, fmt.Errorf("pathの形式が正しくありません: %q（storage:path の形式で指定してください）", targetInfo))
 			}
 			removeOpt.targetStorage = targetSplit[0]
 			removeOpt.targetPath = targetSplit[1]

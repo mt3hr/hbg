@@ -4,7 +4,7 @@
 // 「ループバックリダイレクト」を使います（RFC 8252）。
 //
 // 以前は OOB フロー（urn:ietf:wg:oauth:2.0:oob）でブラウザに表示された
-// コードを手で貼り付ける方式でしたが、Google は 2023 年 1 月にこの方式を
+// コードを手動で貼り付ける方式でしたが、Google は 2023 年 1 月にこの方式を
 // 完全に廃止しており、新規の認可が通らなくなっていました。
 package auth
 
@@ -22,10 +22,10 @@ import (
 	"golang.org/x/oauth2"
 )
 
-// DefaultTimeout は、ブラウザでの許可操作を待つ既定の時間です。
+// DefaultTimeout は、ブラウザでの許可操作を待つデフォルトの時間です。
 const DefaultTimeout = 3 * time.Minute
 
-// DefaultRedirectHost は、リダイレクト URI に書く既定のホストです。
+// DefaultRedirectHost は、リダイレクト URI に書くデフォルトのホストです。
 //
 // RFC 8252 は名前解決を経ない 127.0.0.1 を勧めており、任意のループバックを
 // 受け付ける提供元（Google, Microsoft）ではこちらを使います。
@@ -55,7 +55,7 @@ type Flow struct {
 	// invalid redirect uri になるため、提供元に合わせる必要があります。
 	RedirectHost string
 
-	// UsePKCE を真にすると PKCE（RFC 7636）を使います。
+	// UsePKCE を true にすると PKCE（RFC 7636）を使います。
 	// クライアントシークレットを持たない公開クライアントでは必須です。
 	UsePKCE bool
 
@@ -68,7 +68,7 @@ type Flow struct {
 	// Timeout は許可操作を待つ時間です。0 なら DefaultTimeout。
 	Timeout time.Duration
 
-	// OpenBrowser が偽の場合、ブラウザを自動で開きません。
+	// OpenBrowser が false の場合、ブラウザを自動で開きません。
 	OpenBrowser bool
 
 	// Prompt は、ユーザーへの案内を表示する関数です。

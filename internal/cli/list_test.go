@@ -22,7 +22,7 @@ func TestHumanReadableSize(t *testing.T) {
 		{name: "1.5MB", size: MB + MB/2, want: "1.5M"},
 		// 期待値は2進で正確に表せる分数で作る。
 		// MB*3/10 のような値は整数除算で切り捨てられ、
-		// 実装側の小数切り捨てと二重に効いて期待値がずれる。
+		// 実装側の小数切り捨てと二重に働いて期待値がずれる。
 		{name: "12.25MB は切り捨てて 12.2M", size: 12*MB + MB/4, want: "12.2M"},
 
 		{name: "ちょうど1GB", size: GB, want: "1.0G"},

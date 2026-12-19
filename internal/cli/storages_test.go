@@ -109,13 +109,13 @@ func TestStorageEntriesRejectsIncomplete(t *testing.T) {
 	}
 }
 
-// 知らない種別は接続を試みる前に弾かれることを確かめます。
+// 未対応の種別は接続を試みる前に弾かれることを確かめます。
 func TestResolverRejectsUnknownType(t *testing.T) {
 	cfg := loadConfigFrom(t, "storages:\n  - name: どこか\n    type: しらない\n")
 
 	_, err := resolverFromConfig(cfg)
 	if err == nil {
-		t.Fatal("知らない種別なのに通ってしまった")
+		t.Fatal("未対応の種別なのに通ってしまった")
 	}
 	if !strings.Contains(err.Error(), "しらない") {
 		t.Errorf("どの種別が悪いのか分からない: %v", err)

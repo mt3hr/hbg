@@ -56,7 +56,7 @@ type OpError struct {
 `RetryAfter` があるときは、`--retry-wait` より優先します。
 サーバーの指示を無視して連打すると逆効果になるためです。
 
-## 番兵エラー
+## 判定用のエラー
 
 `errors.Is` で判定します。
 
@@ -84,7 +84,7 @@ err = fmt.Errorf("%w (%w)", sentinel, err)
 
 ```go
 type verdict struct {
-    sentinel error         // 対応する番兵エラー。なければ nil
+    sentinel error         // 対応する判定用のエラー。なければ nil
     class    storage.Class
 }
 ```
@@ -103,7 +103,7 @@ type verdict struct {
 
 ### 見分けにくいもの
 
-**Google Drive の 403** は、権限の問題と流量制限の両方に使われます。
+**Google Drive の 403** は、権限の問題とリクエスト数制限の両方に使われます。
 `reason` を見ないと、待てば直るのかどうかが分かりません。
 
 ```go
@@ -142,9 +142,9 @@ graph TD
 `--retry-backoff` を指定しない限り、利用者向けの待ち時間は**固定間隔**です。
 指数的に伸ばすのは、バックエンド内部の層の仕事です。
 
-## 試験
+## テスト
 
-失敗の分類は、偽サーバーから狙った失敗を返させて確かめています。
+失敗の分類は、モックサーバーから狙った失敗を返させて確かめています。
 
 ```go
 f.failNext("get_metadata", 100, 429, `{"error_summary":"too_many_requests/.",...}`)

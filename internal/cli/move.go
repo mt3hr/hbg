@@ -10,7 +10,7 @@ import (
 
 // 1つのストレージの中での移動と、ディレクトリの作成です。
 //
-// 移動は、同じストレージの中なら中身を運ばずに済みます。
+// 移動は、同じストレージの中なら中身を転送せずに済みます。
 // 別のストレージへ移したい場合は copy してから remove してください。
 // 1つの操作にまとめると、コピーに失敗したのに元を消してしまう、
 // といった事故が起こりうるためです。
@@ -18,10 +18,10 @@ import (
 var moveCmd = &cobra.Command{
 	Use:     "move storage:srcPath storage:destPath",
 	Aliases: []string{"mv"},
-	Short:   "同じストレージの中でファイルを移動・改名する",
-	Long: `同じストレージの中でファイルやディレクトリを移動・改名します。
+	Short:   "同じストレージの中でファイルを移動・名前を変更する",
+	Long: `同じストレージの中でファイルやディレクトリの移動・名前の変更をします。
 
-中身は運ばれないので、大きなファイルでもすぐ終わります。
+中身は転送されないので、大きなファイルでもすぐ終わります。
 
 別のストレージへ移すことはできません。copy してから remove して
 ください。1つの操作にまとめると、コピーに失敗したのに元を消して
@@ -121,7 +121,7 @@ func runMkdir(cmd *cobra.Command, args []string) error {
 func splitStoragePath(arg string) (name, path string, err error) {
 	parts := strings.SplitN(arg, ":", 2)
 	if len(parts) < 2 {
-		return "", "", fmt.Errorf("パスの記述が変です: %q（storage:path の形式で指定してください）", arg)
+		return "", "", fmt.Errorf("パスの形式が正しくありません: %q（storage:path の形式で指定してください）", arg)
 	}
 	return parts[0], parts[1], nil
 }

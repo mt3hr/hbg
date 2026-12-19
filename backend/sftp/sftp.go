@@ -22,13 +22,13 @@ import (
 // Type はこのバックエンドの種別名です。
 const Type = "sftp"
 
-// partSuffix は書き込み中のファイルに付ける印です。
+// partSuffix は書き込み中のファイルに付ける末尾の文字列です。
 const partSuffix = ".hbgpart"
 
 // maxConcurrentRequests は1ファイルに対する同時要求の数です。
 //
 // SSH の1つの経路で読み書きするため、要求を並べないと
-// 往復の待ち時間で速度が頭打ちになります。
+// 通信の待ち時間で速度が頭打ちになります。
 const maxConcurrentRequests = 64
 
 // Storage は SFTP です。
@@ -204,7 +204,7 @@ func (s *Storage) OpenRange(ctx context.Context, p string, offset, length int64)
 	return &ctxReadCloser{ctx: ctx, rc: readCloser{Reader: r, Closer: f}}, nil
 }
 
-// readCloser は読み手と閉じ手を組み合わせます。
+// readCloser はReader と Closer を組み合わせます。
 type readCloser struct {
 	io.Reader
 	io.Closer
@@ -291,7 +291,7 @@ func (s *Storage) createTemp(tmp string) (*sftpc.File, error) {
 
 // writeAndClose は内容を書ききって閉じます。書いた長さを返します。
 func (s *Storage) writeAndClose(ctx context.Context, f *sftpc.File, r io.Reader) (int64, error) {
-	// ReadFrom は要求を並べて送るので、往復の待ち時間に埋もれません。
+	// ReadFrom は要求を並べて送るので、通信の待ち時間の影響を受けにくくなります。
 	n, err := f.ReadFrom(&ctxReader{ctx: ctx, r: r})
 	if closeErr := f.Close(); err == nil {
 		err = closeErr
@@ -318,7 +318,7 @@ func (s *Storage) replace(tmp, dst string) error {
 		return err
 	}
 
-	// 拡張がないサーバー向け。すでにあるものをどけてから移す。
+	// 拡張がないサーバー向け。すでにあるものを削除してから移す。
 	// ここだけは一瞬だが、置き換え先が存在しない時間ができる。
 	if err := s.client.Remove(dst); err != nil && !isNotExist(err) {
 		return err
@@ -383,7 +383,7 @@ func (s *Storage) Purge(ctx context.Context, dir string) error {
 	return s.wrapErr("purge", dir, s.client.RemoveAll(s.full(dir)))
 }
 
-// Move は同じサーバーの中でファイルを移動・改名します。
+// Move は同じサーバーの中でファイルの移動・名前の変更をします。
 func (s *Storage) Move(ctx context.Context, srcPath, dstPath string) error {
 	if err := ctx.Err(); err != nil {
 		return s.wrapErr("move", srcPath, err)

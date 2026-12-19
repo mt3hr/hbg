@@ -149,7 +149,7 @@ func TestComparerResolvesWindow(t *testing.T) {
 }
 
 // 共通のハッシュがない組み合わせでハッシュ比較を求められたら、
-// 黙ってサイズ比較に落とさずエラーにすることを確認します。
+// 警告なしにサイズ比較へ切り替えず、エラーにすることを確認します。
 func TestComparerRejectsHashWithoutCommonAlgorithm(t *testing.T) {
 	src := memory.New("src")
 	dst := &noHashStorage{Storage: memory.New("dst")}

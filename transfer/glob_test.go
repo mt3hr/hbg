@@ -11,7 +11,7 @@ import (
 	"github.com/mt3hr/hbg/transfer"
 )
 
-// コピー元のワイルドカードは、一致したものを転送先の直下へ運びます。
+// コピー元のワイルドカードは、一致したものを転送先の直下へコピーします。
 //
 // dropbox:/photos/* のような書き方は、ディレクトリを指定したときと違って
 // 階層をひとつ増やしません。スクリプトはこの違いに依存しています。
@@ -64,7 +64,7 @@ func TestRunCopiesGlobWithExtension(t *testing.T) {
 		t.Errorf("user_config.db が無い: %v", err)
 	}
 	if _, err := dst.Stat(context.Background(), "/backup/readme.txt"); err == nil {
-		t.Error("パターンに合わない readme.txt が運ばれている")
+		t.Error("パターンに合わない readme.txt がコピーされている")
 	}
 }
 
@@ -115,10 +115,10 @@ func TestRunRejectsGlobWithDelete(t *testing.T) {
 //
 // Windows では "C:\Users\me\data\*" のように渡されます。以前はこれが
 // 1件も一致せず、スクリプトからは「0件成功」に見えていました。
-// glob では "\" が打ち消しの印なので "\U" が "U" になり、
-// 一覧が返す "C:/Users/me/data/..." と噛み合わなくなっていたためです。
+// glob では "\" がエスケープの記号なので "\U" が "U" になり、
+// 一覧が返す "C:/Users/me/data/..." と一致しなくなっていたためです。
 //
-// OS から受け取ったパスに "/*" を足す書き方がそのまま壊れるので、
+// OS から受け取ったパスに "/*" を足す書き方がそのまま使えなくなるので、
 // 実物のファイルシステムで確かめます。
 func TestRunGlobAcceptsOSPathSeparators(t *testing.T) {
 	srcDir, dstDir := t.TempDir(), t.TempDir()

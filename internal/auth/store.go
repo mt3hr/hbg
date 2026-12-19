@@ -30,7 +30,7 @@ type Store interface {
 // FileStore は $HOME/hbg/tokens 配下にトークンを保存します。
 type FileStore struct{}
 
-// NewFileStore は既定のトークン保存先を使う Store を返します。
+// NewFileStore はデフォルトのトークン保存先を使う Store を返します。
 func NewFileStore() *FileStore { return &FileStore{} }
 
 func (s *FileStore) file(storageType, name string) (string, error) {

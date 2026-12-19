@@ -71,7 +71,7 @@ func runCheck(cmd *cobra.Command, _ []string) error {
 
 	report := &checkReport{showAll: checkOpt.all}
 
-	// --json のときは、判断をそのまま1行1件で流す。
+	// --json のときは、判断をそのまま1行1件で出力する。
 	var jsonw *jsonWriter
 	onDecision := report.add
 	if copyOpt.jsonOut {
@@ -169,7 +169,7 @@ func (r *checkReport) write(w *os.File) {
 		return
 	}
 
-	// 並び順を安定させる。走査は並行しないが、
+	// 並び順を安定させる。スキャンは並行しないが、
 	// 表示の再現性があると比べやすい。
 	sortRows(r.rows)
 

@@ -20,7 +20,7 @@ import (
 //   - Dropbox は PKCE を使うのでシークレット自体が不要です（アプリキーのみ）。
 //   - Microsoft も「パブリッククライアント」として登録すればシークレットは不要です。
 //   - Google は installed app でもシークレットを要求するため、
-//     利用者自身の Google Cloud プロジェクトを使うことを既定とします。
+//     利用者自身の Google Cloud プロジェクトを使うことをデフォルトとします。
 //
 // なお、過去に公開されてしまった鍵は失効させる以外に対処がありません。
 var (
@@ -72,7 +72,7 @@ func ResolveGoogle(idFromConfig, secretFromConfig string) (ClientCredentials, er
 	return ClientCredentials{ClientID: id, ClientSecret: secret}, nil
 }
 
-// indentLines は各行に接頭辞を付けて連結します。
+// indentLines は各行にプレフィックスを付けて連結します。
 // 案内の中に URI の一覧を埋め込むために使います。
 func indentLines(lines []string, indent string) string {
 	var b strings.Builder

@@ -16,10 +16,10 @@ func init() {
 		ConfigDoc: `  # - name: s3
   #   type: s3
   #   provider: aws  # aws / r2 / b2 / minio / wasabi / other
-  #   bucket: 入れ物の名前
+  #   bucket: バケットの名前
   #   region: ap-northeast-1
   #   endpoint: 接続先（提供元から決まる場合は不要）
-  #   account_id: Cloudflare R2 の口座ID
+  #   account_id: Cloudflare R2 のアカウントID
   #   access_key_id: ${AWS_ACCESS_KEY_ID}
   #   secret_access_key: ${AWS_SECRET_ACCESS_KEY}
   #   profile: ~/.aws のどの設定を使うか
@@ -27,7 +27,7 @@ func init() {
   #   storage_class: STANDARD
   #   list_metadata: head  # head なら一覧のたびに更新時刻を問い合わせる
   #   directory_markers: true
-  #   root: 起点にする接頭辞
+  #   root: 起点にするプレフィックス
 `,
 		New: func(ctx context.Context, name string, params backend.Params) (storage.Storage, error) {
 			partSize, err := intParam(params, "upload_part_size_mib")

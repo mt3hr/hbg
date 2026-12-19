@@ -1,6 +1,6 @@
 // Package memory はテスト用のインメモリなストレージです。
 //
-// 実際のファイルシステムやネットワークを使わないので、決定的で高速です。
+// 実際のファイルシステムやネットワークを使わないので、いつも同じ結果になり、高速です。
 // 転送エンジンのテストや、適合性テスト自体の検証に使います。
 package memory
 
@@ -32,7 +32,7 @@ type Storage struct {
 	name string
 
 	mu sync.RWMutex
-	// entries はパスをキーにした平坦な表です。
+	// entries はパスをキーにした階層のない表です。
 	// ディレクトリも1件として持ちます。
 	entries map[string]*entry
 

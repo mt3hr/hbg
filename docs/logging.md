@@ -17,7 +17,7 @@ copied  /photos/a.jpg   204813B
 failed  /photos/b.jpg   null
 ```
 
-| フラグ | 既定値 | 説明 |
+| フラグ | デフォルト値 | 説明 |
 | --- | --- | --- |
 | `--log` | `info` | `none`, `error`, `warn`, `info`, `transfer`, `debug`, `trace` |
 | `--log-stdout` | false | 標準出力にも書く |

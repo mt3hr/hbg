@@ -363,7 +363,7 @@ var (
 				line, err := l.Readline()
 				if err != nil {
 					// Ctrl-D（EOF）や Ctrl-C は異常ではなく終了操作。
-					// もとは log.Fatal でプロセスを落としていた。
+					// もとは log.Fatal でプロセスを終了させていた。
 					if errors.Is(err, io.EOF) || errors.Is(err, readline.ErrInterrupt) {
 						return nil
 					}

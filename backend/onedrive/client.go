@@ -21,7 +21,7 @@ const (
 	DriveTypeSharePoint = "sharepoint"
 )
 
-// noAuthHeader は「この要求に認証を付けない」という印です。
+// noAuthHeader は「この要求に認証を付けない」ことを示すヘッダーです。
 //
 // 分割送信の送り先は署名済みの一時的な接続先で、認証の情報を
 // 付けると拒否されることがあります。送る直前に取り除きます。
@@ -39,7 +39,7 @@ type Config struct {
 	Tenant string
 
 	// DriveType はドライブの種類です。
-	// "personal"（既定）、"business"、"sharepoint" のいずれかです。
+	// "personal"（デフォルト）、"business"、"sharepoint" のいずれかです。
 	DriveType string
 	// DriveID を指定すると、そのドライブを使います。
 	DriveID string
@@ -49,9 +49,9 @@ type Config struct {
 	// Root を指定すると、その下を起点として扱います。
 	Root string
 
-	// httpOverride は試験のために通信の相手を差し替えるためのものです。
+	// httpOverride はテストのために通信の相手を差し替えるためのものです。
 	httpOverride *http.Client
-	// baseOverride は試験のために入口を差し替えるためのものです。
+	// baseOverride はテストのために接続先を差し替えるためのものです。
 	baseOverride string
 }
 
@@ -77,7 +77,7 @@ func (c Config) validate() error {
 	return nil
 }
 
-// driveRoot はドライブの入口を組み立てます。
+// driveRoot はドライブを指すパスを組み立てます。
 func (c Config) driveRoot() string {
 	switch {
 	case c.DriveID != "":
@@ -175,7 +175,7 @@ func newHTTPClient(ctx context.Context, cfg Config) (*http.Client, error) {
 	return client, nil
 }
 
-// noAuthTransport は印の付いた要求から認証の情報を取り除きます。
+// noAuthTransport はこのヘッダーの付いた要求から認証の情報を取り除きます。
 type noAuthTransport struct {
 	inner http.RoundTripper
 }

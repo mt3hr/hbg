@@ -92,7 +92,7 @@ func loadConfig() error {
 
 // createInitialConfig は初回起動時に置き場所と設定ファイルを用意します。
 //
-// 作ったことは必ず知らせます。黙って作ると、利用者は自分が編集すべき
+// 作ったことは必ず知らせます。知らせずに作ると、利用者は自分が編集すべき
 // ファイルがどこにあるのか分からないままになります。
 func createInitialConfig() (string, error) {
 	if err := hbghome.EnsureLayout(); err != nil {

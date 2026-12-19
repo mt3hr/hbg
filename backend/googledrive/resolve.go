@@ -11,23 +11,23 @@ import (
 	drive "google.golang.org/api/drive/v3"
 )
 
-// Google Drive はパスの木ではなく、IDの網です。
+// Google Drive はパスのツリーではなく、IDのつながりで管理されています。
 // フォルダは親への参照を持つだけで、"/a/b/c.txt" のような場所の指定は
-// API にありません。したがって、パスを使うには根から1段ずつ
+// API にありません。したがって、パスを使うにはルートから1階層ずつ
 // 名前で引き当てていく必要があります。
 //
 // 以前の実装には2つの問題がありました。
 //
-//   - 1段ごとに、そのフォルダの中身を全件列挙して名前を突き合わせていた。
+//   - 1階層ごとに、そのフォルダの中身を全件列挙して名前を突き合わせていた。
 //     件数の多いフォルダでは、階層をたどるだけで大量のやりとりが発生する。
 //
-//   - 途中の段が見つからないとき、それを黙って読み飛ばし、
+//   - 途中の階層が見つからないとき、それをエラーを出さずに読み飛ばし、
 //     ひとつ上の階層をそのまま結果として返していた。存在しない場所を
 //     指定したのにエラーにならず、別のディレクトリを対象にしてしまう。
 //
-// ここでは名前で絞り込んだ問い合わせを1段につき1回行い、
+// ここでは名前で絞り込んだ問い合わせを1階層につき1回行い、
 // 見つからなければその場で失敗させます。解決したディレクトリのIDは
-// 覚えておくので、同じ木の中を歩くあいだは問い合わせが増えません。
+// 覚えておくので、同じツリーの中をたどるあいだは問い合わせが増えません。
 
 // resolver はパスから Drive のIDを求めます。
 type resolver struct {
@@ -35,7 +35,7 @@ type resolver struct {
 
 	mu sync.RWMutex
 	// dirs は正規化したディレクトリのパスからIDへの対応です。
-	// ファイルは覚えません。書き換えられると古いIDを掴むためです。
+	// ファイルは覚えません。書き換えられると古いIDを保持するためです。
 	dirs map[string]string
 }
 
@@ -51,12 +51,12 @@ func (r *resolver) dirID(ctx context.Context, dir string) (string, error) {
 	return r.walk(ctx, cleanPath(dir), false)
 }
 
-// dirIDCreating はディレクトリのIDを返します。途中の段がなければ作ります。
+// dirIDCreating はディレクトリのIDを返します。途中の階層がなければ作ります。
 func (r *resolver) dirIDCreating(ctx context.Context, dir string) (string, error) {
 	return r.walk(ctx, cleanPath(dir), true)
 }
 
-// walk は根から1段ずつたどります。
+// walk はルートから1階層ずつたどります。
 func (r *resolver) walk(ctx context.Context, dir string, create bool) (string, error) {
 	if id, ok := r.cached(dir); ok {
 		return id, nil
@@ -104,7 +104,7 @@ func (r *resolver) remember(dir, id string) {
 }
 
 // forget は、そのパスと配下の記憶を捨てます。
-// 削除や移動のあとに古いIDを掴まないようにするためのものです。
+// 削除や移動のあとに古いIDを保持しないようにするためのものです。
 func (r *resolver) forget(p string) {
 	p = cleanPath(p)
 
@@ -159,7 +159,7 @@ func cleanPath(p string) string {
 
 // escapeQuery は検索式に埋め込む文字列を安全にします。
 //
-// 引用符を含むファイル名をそのまま埋めると検索式が壊れ、
+// 引用符を含むファイル名をそのまま埋めると検索式が崩れ、
 // 意図しない条件で検索されることになります。
 func escapeQuery(s string) string {
 	s = strings.ReplaceAll(s, `\`, `\\`)

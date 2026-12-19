@@ -109,12 +109,12 @@ func TestCancelLeavesNoPartialFiles(t *testing.T) {
 	}
 }
 
-// 走査の途中で中断しても、速やかに止まることを確認します。
+// スキャンの途中で中断しても、速やかに止まることを確認します。
 func TestCancelDuringScan(t *testing.T) {
 	root := filepath.ToSlash(t.TempDir())
 	srcDir := root + "/src"
 
-	// 深い階層を作って走査に時間をかけさせる
+	// 深い階層を作ってスキャンに時間をかけさせる
 	deep := srcDir
 	for i := range 30 {
 		deep = fmt.Sprintf("%s/d%d", deep, i)

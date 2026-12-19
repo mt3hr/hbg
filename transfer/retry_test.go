@@ -194,7 +194,7 @@ func TestRetryUsesFixedWaitByDefault(t *testing.T) {
 	}
 }
 
-// 実行全体のやり直しで、残った失敗が拾えることを確認します。
+// 実行全体のやり直しで、残った失敗が成功に変わることを確認します。
 func TestRunWithPassesRecoversFailures(t *testing.T) {
 	src, dst := newPair(t)
 	put(t, src, "/data/a.txt", "1")
@@ -225,7 +225,7 @@ func TestRunWithPassesRecoversFailures(t *testing.T) {
 	}
 
 	if result.Failed != 0 {
-		t.Errorf("Failed=%d, want 0（やり直しで拾えるはず）", result.Failed)
+		t.Errorf("Failed=%d, want 0（やり直しで成功するはず）", result.Failed)
 	}
 	if reporter.retries != 1 {
 		t.Errorf("やり直しの回数 = %d, want 1", reporter.retries)

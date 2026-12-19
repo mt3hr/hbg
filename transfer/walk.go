@@ -10,13 +10,13 @@ import (
 	"github.com/mt3hr/hbg/storage"
 )
 
-// scan は転送対象を探して tasks へ流します。
+// scan は転送対象を探して tasks へ送ります。
 //
-// 見つけたそばから送るので、走査の完了を待たずに転送が始まります。
+// 見つけたそばから送るので、スキャンの完了を待たずに転送が始まります。
 //
 // srcRoots が複数になるのは、コピー元にワイルドカードを書いた場合です。
 // どれも同じ転送先ディレクトリの直下へ入るので、
-// dropbox:/photos/* は photos の中身を1階層深くせずに運べます。
+// dropbox:/photos/* は photos の中身を1階層深くせずにコピーできます。
 func (e *engine) scan(ctx context.Context, srcRoots []storage.FileInfo, tasks chan<- task) error {
 	for _, srcInfo := range srcRoots {
 		if err := e.scanRoot(ctx, srcInfo, tasks); err != nil {
@@ -26,7 +26,7 @@ func (e *engine) scan(ctx context.Context, srcRoots []storage.FileInfo, tasks ch
 	return nil
 }
 
-// scanRoot は転送の起点1つぶんを走査します。
+// scanRoot は転送の起点1つぶんをスキャンします。
 func (e *engine) scanRoot(ctx context.Context, srcInfo storage.FileInfo, tasks chan<- task) error {
 	if !srcInfo.IsDir {
 		// 1ファイルだけの転送
@@ -40,7 +40,7 @@ func (e *engine) scanRoot(ctx context.Context, srcInfo storage.FileInfo, tasks c
 	return e.scanDir(ctx, srcInfo.Path, dstDir, "", tasks)
 }
 
-// scanDir はディレクトリを再帰的に走査します。
+// scanDir はディレクトリを再帰的にスキャンします。
 //
 // relDir はコピー元の起点からの相対パスです。絞り込みに使います。
 func (e *engine) scanDir(ctx context.Context, srcDir, dstDir, relDir string, tasks chan<- task) error {
@@ -73,7 +73,7 @@ func (e *engine) scanDir(ctx context.Context, srcDir, dstDir, relDir string, tas
 
 	dstByName := e.indexByName(dstEntries)
 
-	// 同期での削除のために、コピー元にある名前を控えておく。
+	// 同期での削除のために、コピー元にある名前を記録しておく。
 	srcNames := make(map[string]struct{}, len(entries))
 	for _, entry := range entries {
 		srcNames[e.nameKey(entry.Name)] = struct{}{}
@@ -117,10 +117,10 @@ func (e *engine) scanDir(ctx context.Context, srcDir, dstDir, relDir string, tas
 	return nil
 }
 
-// recordScanFailure は走査中の失敗を1件として数え、走査を続けます。
+// recordScanFailure はスキャン中の失敗を1件として数え、スキャンを続けます。
 //
 // 以前はここで error を返しており、読めないディレクトリが1つあるだけで
-// errgroup が全体を巻き取って走査が止まっていました。ファイル1つが
+// errgroup が全体を取り消してスキャンが止まっていました。ファイル1つが
 // 読めない場合は数えて続けるのに、ディレクトリだと全部止まるのは
 // 釣り合いません。System Volume Information のような、
 // 管理者でも読めないディレクトリが1つあるだけで使えなくなります。
@@ -130,7 +130,7 @@ func (e *engine) scanDir(ctx context.Context, srcDir, dstDir, relDir string, tas
 //
 // 削除との関係: 一覧に失敗したディレクトリはコピー元に存在するので
 // 「コピー元にない」ものにはならず、その配下が削除対象として
-// 控えられることもありません（控えるのは一覧に成功したあと）。
+// 記録されることもありません（記録するのは一覧に成功したあと）。
 // 中身が分からないまま消される心配はありません。
 func (e *engine) recordScanFailure(ctx context.Context, s storage.Storage, dir string, err error) error {
 	if ctx.Err() != nil ||

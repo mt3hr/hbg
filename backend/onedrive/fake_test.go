@@ -17,15 +17,15 @@ import (
 	"time"
 )
 
-// 偽の Microsoft Graph サーバーです。
+// Microsoft Graph のモックサーバーです。
 //
 // 認証情報なしで、パスによる指定・続きの取得・分割送信・
-// エラーの分類までを試験できるようにするためのものです。
+// エラーの分類までをテストできるようにするためのものです。
 //
 // 実物と違って認証は確かめません。確かめたいのは hbg 側の
 // 振る舞いで、トークンの扱いは internal/auth の受け持ちです。
 
-// fakeItem は偽サーバー上の1件です。
+// fakeItem はモックサーバー上の1件です。
 type fakeItem struct {
 	id      string
 	name    string
@@ -81,7 +81,7 @@ func newFakeGraph() *fakeGraph {
 	}
 }
 
-// start は偽サーバーを立ち上げ、そこへ向いたストレージを返します。
+// start はモックサーバーを立ち上げ、そこへ向いたストレージを返します。
 func (f *fakeGraph) start(t *testing.T, mutate ...func(*Config)) *Storage {
 	t.Helper()
 
@@ -90,7 +90,7 @@ func (f *fakeGraph) start(t *testing.T, mutate ...func(*Config)) *Storage {
 	f.baseURL = srv.URL
 
 	cfg := Config{
-		Name:         "偽onedrive",
+		Name:         "テスト用onedrive",
 		httpOverride: srv.Client(),
 		baseOverride: srv.URL,
 	}
@@ -165,7 +165,7 @@ func (f *fakeGraph) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// injectFailure は注入された失敗を返します。返したら真です。
+// injectFailure は注入された失敗を返します。返したら true です。
 func (f *fakeGraph) injectFailure(w http.ResponseWriter, op string) bool {
 	f.mu.Lock()
 	f.calls[op]++
@@ -256,7 +256,7 @@ func writeGraphError(w http.ResponseWriter, status int, code, message string) {
 	})
 }
 
-// --- 蓄えの操作 ---
+// --- 保存データの操作 ---
 
 func key(p string) string { return strings.ToLower(strings.Trim(p, "/")) }
 
@@ -689,7 +689,7 @@ func parseContentRange(spec string) (start, total int64, err error) {
 	return start, total, err
 }
 
-// commit は書き込みの結果を蓄えます。
+// commit は書き込みの結果を保存します。
 func (f *fakeGraph) commit(p string, data []byte, fsModTime time.Time) *fakeItem {
 	e := f.items[key(p)]
 	if e == nil {

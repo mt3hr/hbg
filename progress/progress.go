@@ -1,7 +1,7 @@
 // Package progress は転送の進みぐあいを利用者に見せる部分です。
 //
 // 転送エンジンはここで定義するインターフェースにだけ依存し、
-// 実際の表示方法（端末に描くのか、行ログを流すのか）を知りません。
+// 実際の表示方法（端末に描くのか、行ログを出力するのか）を知りません。
 // ストレージの実装にも進捗の概念は持ち込みません。
 // 計測は、エンジンが読み取りの流れに割り込む形で行います。
 package progress
@@ -34,12 +34,12 @@ type Summary struct {
 // 各メソッドは複数のゴルーチンから同時に呼ばれます。
 // 実装は自前で排他してください。
 type Reporter interface {
-	// ScanStarted は走査を始めたことを伝えます。
+	// ScanStarted はスキャンを始めたことを伝えます。
 	ScanStarted()
-	// ScanProgress は走査の途中経過を伝えます。
-	// 走査と転送は並行するので、総量は途中で増えていきます。
+	// ScanProgress はスキャンの途中経過を伝えます。
+	// スキャンと転送は並行するので、総量は途中で増えていきます。
 	ScanProgress(dirs, files int64, bytes int64)
-	// ScanDone は走査が終わったことを伝えます。
+	// ScanDone はスキャンが終わったことを伝えます。
 	ScanDone(dirs, files int64, bytes int64)
 
 	// StartFile は1ファイルの転送を始めることを伝え、

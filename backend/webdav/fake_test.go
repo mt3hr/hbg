@@ -14,21 +14,21 @@ import (
 	"golang.org/x/net/webdav"
 )
 
-// 試験用の WebDAV サーバーです。
+// テスト用の WebDAV サーバーです。
 //
 // golang.org/x/net/webdav に本物のサーバー実装があるので、
-// それをこの計算機のディレクトリに向けます。手続き（PROPFIND や
-// MKCOL や MOVE）は実物と同じものが流れるので、hbg 側の組み立てを
+// それをこの PC のディレクトリに向けます。手続き（PROPFIND や
+// MKCOL や MOVE）は実物と同じものが送られるので、hbg 側の組み立てを
 // 実際のやりとりを通して確かめられます。
 //
 // Nextcloud 独自の X-OC-Mtime は実装されていないので、こちらで足します。
 
 const (
-	testUser     = "試験利用者"
+	testUser     = "テスト利用者"
 	testPassword = "ひみつ"
 )
 
-// fakeWebDAV は試験用のサーバーです。
+// fakeWebDAV はテスト用のサーバーです。
 type fakeWebDAV struct {
 	root    string
 	handler *webdav.Handler
@@ -38,7 +38,7 @@ type fakeWebDAV struct {
 	calls map[string]int
 	// failures は手続きごとの「あと何回失敗させるか」です。
 	failures map[string]*fakeFailure
-	// mtimeEnabled が真なら X-OC-Mtime を受け付けます。
+	// mtimeEnabled が true なら X-OC-Mtime を受け付けます。
 	mtimeEnabled bool
 }
 
@@ -84,9 +84,9 @@ func (f *fakeWebDAV) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	mtimeEnabled := f.mtimeEnabled
 	f.mu.Unlock()
 
-	// ごく素朴な認証。合言葉が違えば断る。
+	// ごく単純な認証。パスワードが違えば断る。
 	if user, pass, ok := r.BasicAuth(); !ok || user != testUser || pass != testPassword {
-		w.Header().Set("WWW-Authenticate", `Basic realm="試験"`)
+		w.Header().Set("WWW-Authenticate", `Basic realm="テスト"`)
 		w.WriteHeader(http.StatusUnauthorized)
 		return
 	}
@@ -109,12 +109,12 @@ func (f *fakeWebDAV) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// localPath は要求のパスをこの計算機のパスに直します。
+// localPath は要求のパスをこの PC のパスに直します。
 func (f *fakeWebDAV) localPath(p string) string {
 	return f.root + strings.TrimSuffix(p, "/")
 }
 
-// statusRecorder は応答の状態コードを控えます。
+// statusRecorder は応答の状態コードを記録します。
 type statusRecorder struct {
 	http.ResponseWriter
 	status int
@@ -125,7 +125,7 @@ func (r *statusRecorder) WriteHeader(status int) {
 	r.ResponseWriter.WriteHeader(status)
 }
 
-// start は試験用のサーバーを立ち上げ、そこへ向いたストレージを返します。
+// start はテスト用のサーバーを立ち上げ、そこへ向いたストレージを返します。
 func (f *fakeWebDAV) start(t *testing.T, mutate ...func(*Config)) *Storage {
 	t.Helper()
 
@@ -133,7 +133,7 @@ func (f *fakeWebDAV) start(t *testing.T, mutate ...func(*Config)) *Storage {
 	t.Cleanup(srv.Close)
 
 	cfg := Config{
-		Name:     "偽webdav",
+		Name:     "テスト用webdav",
 		URL:      srv.URL,
 		User:     testUser,
 		Password: testPassword,
@@ -156,7 +156,7 @@ func (f *fakeWebDAV) start(t *testing.T, mutate ...func(*Config)) *Storage {
 	return s
 }
 
-// newTestStorage は試験用のストレージを作ります。
+// newTestStorage はテスト用のストレージを作ります。
 func newTestStorage(t *testing.T, mutate ...func(*Config)) (context.Context, *fakeWebDAV, *Storage) {
 	t.Helper()
 	f := newFakeWebDAV(t.TempDir())

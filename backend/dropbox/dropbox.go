@@ -72,7 +72,7 @@ func New(ctx context.Context, cfg Config) (*Storage, error) {
 }
 
 // newWithClient は用意済みのクライアントからストレージを作ります。
-// 偽のサーバーに向けた試験でも使います。
+// モックサーバーに向けたテストでも使います。
 func newWithClient(name string, client dbx.ContextClient) *Storage {
 	return &Storage{
 		client:   client,
@@ -439,7 +439,7 @@ func (d *Storage) ServerSideCopy(ctx context.Context, srcPath, dstPath string) (
 	return &fi, nil
 }
 
-// Move は内容を転送せずに移動・改名します。
+// Move は内容を転送せずに移動・名前の変更をします。
 func (d *Storage) Move(ctx context.Context, srcPath, dstPath string) error {
 	from, to := normalize(srcPath), normalize(dstPath)
 
@@ -449,7 +449,7 @@ func (d *Storage) Move(ctx context.Context, srcPath, dstPath string) error {
 	}
 
 	// 移動先にすでにある場合、Dropbox は自動で名前を変えるか失敗する。
-	// 上書きの意図で呼ばれているので、どけてからやり直す。
+	// 上書きの意図で呼ばれているので、削除してからやり直す。
 	if isConflict(err) {
 		if _, delErr := d.client.DeleteV2Context(ctx, dbx.NewDeleteArg(to)); delErr == nil {
 			if _, err2 := d.client.MoveV2Context(ctx, dbx.NewRelocationArg(from, to)); err2 == nil {

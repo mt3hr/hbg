@@ -34,7 +34,7 @@ type Resolver struct {
 
 // NewResolver は設定から Resolver を作ります。
 //
-// 名前の重複と、知らない種別はここで検出します。
+// 名前の重複と、未対応の種別はここで検出します。
 // ネットワークへの接続は行わないので、設定の誤りは接続を待たずに分かります。
 func NewResolver(entries []Entry) (*Resolver, error) {
 	r := &Resolver{

@@ -40,7 +40,7 @@ var authLoginCmd = &cobra.Command{
 	RunE: func(cmd *cobra.Command, args []string) error {
 		name := args[0]
 
-		// 認証中の Ctrl-C で待ち受けを畳めるようにする。
+		// 認証中の Ctrl-C で待ち受けを終了できるようにする。
 		ctx, stop := signal.NotifyContext(cmd.Context(), os.Interrupt)
 		defer stop()
 
@@ -49,7 +49,7 @@ var authLoginCmd = &cobra.Command{
 			Prompt: func(authURL string) {
 				fmt.Println("ブラウザで次のURLを開き、hbg のアクセスを許可してください。")
 				if !authOpt.noBrowser {
-					fmt.Println("（自動で開かない場合は手でコピーしてください）")
+					fmt.Println("（自動で開かない場合は手動でコピーしてください）")
 				}
 				fmt.Printf("\n%s\n\n", authURL)
 				fmt.Println("許可が終わるまで待っています...")
@@ -189,5 +189,5 @@ func init() {
 	authCmd.AddCommand(authStatusCmd)
 
 	authLoginCmd.Flags().BoolVar(&authOpt.noBrowser, "no-browser", false,
-		"ブラウザを自動で開かない（URLを手で開く）")
+		"ブラウザを自動で開かない（URLを手動で開く）")
 }

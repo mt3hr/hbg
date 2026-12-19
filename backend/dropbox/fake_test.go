@@ -22,15 +22,15 @@ import (
 	"github.com/mt3hr/hbg/storage"
 )
 
-// 偽の Dropbox サーバーです。
+// Dropbox のモックサーバーです。
 //
 // 認証情報なしで、ページ分割・チャンク分割・エラーの分類・再試行までを
-// 試験できるようにするためのものです。SDK は Config.URLGenerator を
-// 「試験用」として公開しているので、そこを差し替えて到達先を変えます。
+// テストできるようにするためのものです。SDK は Config.URLGenerator を
+// 「テスト用」として公開しているので、そこを差し替えて到達先を変えます。
 //
 // 実物と意図的に振る舞いを変えている点は fakeDropbox の各所に記しています。
 
-// fakeEntry は偽サーバー上の1件です。
+// fakeEntry はモックサーバー上の1件です。
 type fakeEntry struct {
 	// path は表示用のパスです（大文字小文字は登録時のまま）。
 	path  string
@@ -68,7 +68,7 @@ type fakeDropbox struct {
 	pageSize int
 
 	// failures は経路ごとの「あと何回失敗させるか」です。
-	// 再試行の試験に使います。
+	// 再試行のテストに使います。
 	failures map[string]*fakeFailure
 
 	// calls は経路ごとの呼び出し回数です。
@@ -93,7 +93,7 @@ func newFakeDropbox() *fakeDropbox {
 	}
 }
 
-// start は偽サーバーを立ち上げ、そこへ向いたストレージを返します。
+// start はモックサーバーを立ち上げ、そこへ向いたストレージを返します。
 func (f *fakeDropbox) start(t *testing.T) *Storage {
 	return f.startWith(t, retryPolicy())
 }
@@ -111,7 +111,7 @@ func (f *fakeDropbox) startWith(t *testing.T, policy *retry.Policy) *Storage {
 	t.Cleanup(srv.Close)
 
 	client := dbx.NewContext(dbxapi.Config{
-		Token: "偽のトークン",
+		Token: "テスト用のトークン",
 		// 経路の名前をそのままパスにする。実物の api./content. の
 		// 使い分けは、ここでは区別する必要がない。
 		URLGenerator: func(_, namespace, route string) string {
@@ -119,7 +119,7 @@ func (f *fakeDropbox) startWith(t *testing.T, policy *retry.Policy) *Storage {
 		},
 		RetryPolicy: policy,
 	})
-	return newWithClient("偽dropbox", client)
+	return newWithClient("テスト用dropbox", client)
 }
 
 // failNext は次の n 回、その経路を失敗させます。
@@ -178,7 +178,7 @@ func (f *fakeDropbox) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case "upload_session/finish":
 		f.sessionFinish(w, r)
 	default:
-		http.Error(w, "知らない経路です: "+route, http.StatusNotFound)
+		http.Error(w, "未対応の URLです: "+route, http.StatusNotFound)
 	}
 }
 
@@ -238,7 +238,7 @@ func asAPIError(err error, out *apiError) bool {
 	return errors.As(err, out)
 }
 
-// --- 蓄えの操作（呼び出し側で mu を保持していること） ---
+// --- 保存データの操作（呼び出し側で mu を保持していること） ---
 
 func key(p string) string { return strings.ToLower(p) }
 

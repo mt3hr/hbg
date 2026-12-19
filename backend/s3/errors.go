@@ -12,7 +12,7 @@ import (
 	"github.com/mt3hr/hbg/storage"
 )
 
-// S3 のエラーは、HTTP の状態コードと Code の2段で表されます。
+// S3 のエラーは、HTTP の状態コードと Code の2つで表されます。
 //
 //	403 → 認証や権限の問題
 //	404 → 存在しない
@@ -43,14 +43,14 @@ func (s *Storage) wrapErr(op, path string, err error) error {
 	}
 }
 
-// verdict は失敗の見立てです。
+// verdict は失敗の判定結果です。
 type verdict struct {
-	// sentinel は対応する番兵エラーです。該当するものがなければ nil です。
+	// sentinel は対応する判定用のエラーです。該当するものがなければ nil です。
 	sentinel error
 	class    storage.Class
 }
 
-// classify はエラーの見立てを求めます。
+// classify はエラーの判定結果を求めます。
 func classify(err error) verdict {
 	switch {
 	case errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded):

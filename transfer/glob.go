@@ -24,14 +24,14 @@ func hasGlobMeta(srcPath string) bool {
 //
 // OS のパス規則に従うストレージ（Features.OSPath）では、Windows の
 // "C:\Users\me\data\*" のような書き方が来ます。これをそのまま扱うと
-// 二重に壊れます。
+// 二重に問題が起きます。
 //
-//   - glob では "\" が次の1文字を打ち消す印なので、"\U" は "U"、
+//   - glob では "\" が次の1文字をエスケープする記号なので、"\U" は "U"、
 //     "\*" はただの "*" になり、パターンが別物になる。
 //   - path.Dir は "/" しか区切りと見ないので、一覧する親が "." になる。
 //
 // 一覧が返す FileInfo.Path は "/" 区切りなので、パターンも "/" へ
-// 揃えれば両者が噛み合います。filepath.ToSlash は Windows でだけ
+// 揃えれば両者がそろいます。filepath.ToSlash は Windows でだけ
 // 置き換えるので、"\" をふつうの文字として使える POSIX では何もしません。
 // OSPath でないストレージ（Dropbox など）も同じ理由で触りません。
 func globPath(s storage.Storage, p string) string {
@@ -87,9 +87,9 @@ func resolveSources(ctx context.Context, src storage.Storage, srcPath string) ([
 
 // checkGlobSupported は、削除を伴う転送でのワイルドカードを断ります。
 //
-// ワイルドカードのときは一致した起点しか走査しないので、コピー先の
+// ワイルドカードのときは一致した起点しかスキャンしないので、コピー先の
 // それ以外の中身は「コピー元に無いもの」として扱いようがありません。
-// 消せるかのような顔をして消さないより、断ったほうが安全です。
+// 消せるように見せて実際には消さないより、断ったほうが安全です。
 func checkGlobSupported(opts Options) error {
 	if opts.Delete && hasGlobMeta(globPath(opts.Src, opts.SrcPath)) {
 		return fmt.Errorf("コピー元にワイルドカードを書いた転送では削除できません: %s:%s",

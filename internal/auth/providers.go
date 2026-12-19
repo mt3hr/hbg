@@ -20,8 +20,8 @@ var DropboxRedirectPorts = []int{53682, 53683, 53684}
 // （rclone も同じ理由で localhost を使っています）ので、それに合わせます。
 // 待ち受け自体は 127.0.0.1 のままで、URI の見た目だけを合わせます。
 //
-// 以前はここが既定の 127.0.0.1 のままだった一方、下の登録手順は localhost を
-// 案内していました。Dropbox は完全一致でしか照合しないので、手順どおりに
+// 以前はここがデフォルトの 127.0.0.1 のままだった一方、下の登録手順は localhost を
+// 案内していました。Dropbox は完全一致でしか一致と判定しないので、手順どおりに
 // 登録しても認可画面で invalid redirect uri になっていました。
 const DropboxRedirectHost = "localhost"
 
@@ -108,11 +108,11 @@ func GoogleAuthCodeOptions() []oauth2.AuthCodeOption {
 // Microsoft はループバックなら任意のポートを許すとされていますが、
 // 「ポートだけは大目に見る」は提供元ごとに違ううえ、パスまで含めて
 // 一致を求められるかは登録の仕方でも変わります。
-// 登録した文字列そのものを使えば、どちらの流儀でも通ります。
+// 登録した文字列そのものを使えば、どちらの方式でも通ります。
 var MicrosoftRedirectPorts = []int{53685, 53686, 53687}
 
 // MicrosoftRedirectHost は Microsoft のリダイレクト URI に書くホストです。
-// Azure の登録画面が既定で示すのも localhost です。
+// Azure の登録画面がデフォルトで示すのも localhost です。
 const MicrosoftRedirectHost = "localhost"
 
 // MicrosoftRedirectURIs は、アプリ登録時にリダイレクト URI へ入れる文字列です。

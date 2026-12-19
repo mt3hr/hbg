@@ -17,28 +17,28 @@ import (
 	"golang.org/x/crypto/ssh"
 )
 
-// 適合性テストを試験用の SSH サーバーに対して実行します。
+// 適合性テストをテスト用の SSH サーバーに対して実行します。
 func TestConformance(t *testing.T) {
 	storagetest.Run(t, storagetest.Harness{
 		NewStorage: func(t *testing.T) (storage.Storage, string) {
 			srv := startFakeServer(t, t.TempDir())
 			s, _ := srv.connect(t)
 
-			root := "試験"
+			root := "テスト"
 			if err := s.Mkdir(context.Background(), root); err != nil {
-				t.Fatalf("試験用のディレクトリを作れません: %v", err)
+				t.Fatalf("テスト用のディレクトリを作れません: %v", err)
 			}
 			return s, root
 		},
-		// 試験用のサーバーは pkg/sftp のサーバー実装で、要求されたパスを
-		// そのままこの計算機のファイルシステムに向けます。Windows では
-		// 名前の中の "\\" が区切りとして解釈されてしまうため、この試験では
+		// テスト用のサーバーは pkg/sftp のサーバー実装で、要求されたパスを
+		// そのままこの PC のファイルシステムに向けます。Windows では
+		// 名前の中の "\\" が区切りとして解釈されてしまうため、このテストでは
 		// 使えません。実際の SFTP サーバーは POSIX なので問題ありません。
 		IllegalNameChars: windowsOnlyIllegalChars(),
 	})
 }
 
-// windowsOnlyIllegalChars は、Windows の試験でだけ避ける文字を返します。
+// windowsOnlyIllegalChars は、Windows のテストでだけ避ける文字を返します。
 func windowsOnlyIllegalChars() string {
 	if runtime.GOOS == "windows" {
 		return `\`
@@ -85,7 +85,7 @@ func readAll(t *testing.T, ctx context.Context, s *Storage, p string) string {
 func TestPutIsAtomic(t *testing.T) {
 	ctx, dir, s := newTestStorage(t)
 
-	// 途中で失敗する読み手。
+	// 途中で失敗する Reader。
 	broken := io.MultiReader(
 		strings.NewReader(strings.Repeat("x", 100)),
 		errReader{errors.New("読み取りに失敗しました")},
@@ -233,13 +233,13 @@ func TestAcceptNewRecordsHostKey(t *testing.T) {
 		t.Fatal("ホスト鍵が記録されていない")
 	}
 
-	// 利用者に知らせること。黙って信用しない。
+	// 利用者に知らせること。知らせずに信用しない。
 	if len(notices) == 0 {
 		t.Error("ホスト鍵を記録したことが知らされていない")
 	}
 	fingerprint := ssh.FingerprintSHA256(srv.hostKey)
 	if !strings.Contains(strings.Join(notices, "\n"), fingerprint) {
-		t.Errorf("通知に指紋が含まれていない: %v", notices)
+		t.Errorf("通知にフィンガープリントが含まれていない: %v", notices)
 	}
 
 	// 2度目は記録が増えないこと。
@@ -326,7 +326,7 @@ func rewriteKnownHostsAddr(t *testing.T, file, from, to string) {
 		t.Fatalf("記録を読めません: %v", err)
 	}
 
-	// knownhosts は既定でないポートを [host]:port の形で書く。
+	// knownhosts はデフォルトでないポートを [host]:port の形で書く。
 	replaced := strings.ReplaceAll(string(data), bracketed(from), bracketed(to))
 	if replaced == string(data) {
 		t.Fatalf("記録の中に %s が見つかりません:\n%s", bracketed(from), data)
@@ -363,7 +363,7 @@ func TestCleanPath(t *testing.T) {
 		"/a//b":     "/a/b",
 		"/a/./b":    "/a/b",
 		"/a/b/../c": "/a/c",
-		// 逆斜線は区切りではなく、名前の一部として扱う。
+		// バックスラッシュは区切りではなく、名前の一部として扱う。
 		"a\\b": "a\\b",
 	}
 	for in, want := range tests {
@@ -430,7 +430,7 @@ func TestValidate(t *testing.T) {
 	}{
 		{"接続先がない", Config{User: "u"}, "host"},
 		{"ログイン名がない", Config{Host: "h"}, "user"},
-		{"知らない確かめ方", Config{Host: "h", User: "u", StrictHostKeyChecking: "maybe"}, "strict_host_key_checking"},
+		{"未対応の確かめ方", Config{Host: "h", User: "u", StrictHostKeyChecking: "maybe"}, "strict_host_key_checking"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -445,7 +445,7 @@ func TestValidate(t *testing.T) {
 	}
 }
 
-// 大きめのファイルでも壊れずに往復することを確かめます。
+// 大きめのファイルでも壊れずに書き込んで読み戻せることを確かめます。
 func TestLargerFile(t *testing.T) {
 	if testing.Short() {
 		t.Skip("-short のため飛ばします")

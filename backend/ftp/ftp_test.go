@@ -15,21 +15,21 @@ import (
 	"github.com/mt3hr/hbg/storage/storagetest"
 )
 
-// 適合性テストを試験用の FTP サーバーに対して実行します。
+// 適合性テストをテスト用の FTP サーバーに対して実行します。
 func TestConformance(t *testing.T) {
 	storagetest.Run(t, storagetest.Harness{
 		NewStorage: func(t *testing.T) (storage.Storage, string) {
 			f := startFakeFTP(t)
 			s := f.connect(t)
 
-			root := "/試験"
+			root := "/テスト"
 			if err := s.Mkdir(context.Background(), root); err != nil {
-				t.Fatalf("試験用のディレクトリを作れません: %v", err)
+				t.Fatalf("テスト用のディレクトリを作れません: %v", err)
 			}
 			return s, root
 		},
-		// 試験用のサーバーは中身をこの計算機のファイルシステムに置くので、
-		// Windows では名前の中の逆斜線が区切りとして解釈されてしまいます。
+		// テスト用のサーバーは中身をこの PC のファイルシステムに置くので、
+		// Windows では名前の中のバックスラッシュが区切りとして解釈されてしまいます。
 		IllegalNameChars: windowsOnlyIllegalChars(),
 		// FTP はやりとりが多いので、件数を抑えます。
 		LargeDirCount: 40,
@@ -168,7 +168,7 @@ func (e errReader) Read([]byte) (int, error) { return 0, e.err }
 
 // すでにあるファイルを置き換えられることを確かめます。
 //
-// FTP の改名は置き換え先があると失敗します。先にどけてから移します。
+// FTP の名前の変更は置き換え先があると失敗します。先に削除してから移します。
 func TestPutOverwrites(t *testing.T) {
 	ctx, _, s := newTestStorage(t)
 
@@ -317,7 +317,7 @@ func TestLoginFailure(t *testing.T) {
 
 	host, port, _ := strings.Cut(f.addr, ":")
 	_, err := New(context.Background(), Config{
-		Name:     "合言葉ちがい",
+		Name:     "パスワードちがい",
 		Host:     host,
 		Port:     mustAtoi(t, port),
 		User:     testUser,
@@ -325,7 +325,7 @@ func TestLoginFailure(t *testing.T) {
 		TLS:      TLSNone,
 	})
 	if err == nil {
-		t.Fatal("合言葉が違うのに繋がってしまった")
+		t.Fatal("パスワードが違うのに繋がってしまった")
 	}
 	if !strings.Contains(err.Error(), "ログインに失敗") {
 		t.Errorf("何が起きたのか分からない: %v", err)
@@ -351,7 +351,7 @@ func TestClassifyCode(t *testing.T) {
 	for _, tt := range tests {
 		got := classifyCode(tt.code)
 		if !errors.Is(got.sentinel, tt.sentinel) {
-			t.Errorf("classifyCode(%d) の番兵 = %v, want %v", tt.code, got.sentinel, tt.sentinel)
+			t.Errorf("classifyCode(%d) の判定用のエラー = %v, want %v", tt.code, got.sentinel, tt.sentinel)
 		}
 		if got.class != tt.class {
 			t.Errorf("classifyCode(%d) の種類 = %v, want %v", tt.code, got.class, tt.class)
@@ -386,7 +386,7 @@ func TestValidate(t *testing.T) {
 		want string
 	}{
 		{"接続先がない", Config{}, "host"},
-		{"知らない暗号化の指定", Config{Host: "h", TLS: "たぶん"}, "tls"},
+		{"未対応の暗号化の指定", Config{Host: "h", TLS: "たぶん"}, "tls"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -401,12 +401,12 @@ func TestValidate(t *testing.T) {
 	}
 }
 
-// 既定では暗号化することを確かめます。
+// デフォルトでは暗号化することを確かめます。
 //
-// FTP は合言葉も中身も平文で流れるので、既定で AUTH TLS を試みます。
+// FTP はパスワードも中身も平文で流れるので、デフォルトで AUTH TLS を試みます。
 func TestTLSDefaultsToExplicit(t *testing.T) {
 	if got := (Config{}).tls(); got != TLSExplicit {
-		t.Errorf("既定の暗号化 = %q, want %q", got, TLSExplicit)
+		t.Errorf("デフォルトの暗号化 = %q, want %q", got, TLSExplicit)
 	}
 }
 
@@ -414,7 +414,7 @@ func TestTLSDefaultsToExplicit(t *testing.T) {
 func TestAnonymousDefaults(t *testing.T) {
 	cfg := Config{}
 	if got := cfg.user(); got != "anonymous" {
-		t.Errorf("既定のログイン名 = %q, want anonymous", got)
+		t.Errorf("デフォルトのログイン名 = %q, want anonymous", got)
 	}
 	if cfg.password() == "" {
 		t.Error("匿名での接続に連絡先が入っていない")
@@ -428,7 +428,7 @@ func TestCleanPath(t *testing.T) {
 		"a/b":       "/a/b",
 		"/a//b":     "/a/b",
 		"/a/b/../c": "/a/c",
-		// 逆斜線は区切りではなく、名前の一部として扱う。
+		// バックスラッシュは区切りではなく、名前の一部として扱う。
 		"/a\\b": "/a\\b",
 	}
 	for in, want := range tests {

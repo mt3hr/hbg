@@ -10,10 +10,10 @@ import (
 	"time"
 )
 
-// 試験用のファイル操作です。
+// テスト用のファイル操作です。
 //
 // SMB のサーバーを Go で立てる手立てがないので、共有の中身を
-// この計算機のディレクトリで代用します。これで確かめられるのは
+// この PC のディレクトリで代用します。これで確かめられるのは
 // hbg 側の組み立て、つまり
 //
 //   - パスの組み立てと起点の適用
@@ -22,10 +22,10 @@ import (
 //   - 書き込み中のものを一覧に出さないこと
 //   - 失敗の分類
 //
-// です。SMB の手続き・認証・文字符号は go-smb2 の受け持ちなので、
-// ここでは試験しません。実物に対する試験は smb_live_test.go にあります。
+// です。SMB の手続き・認証・文字コードは go-smb2 の受け持ちなので、
+// ここではテストしません。実物に対するテストは smb_live_test.go にあります。
 
-// localFS は共有の代わりにこの計算機のディレクトリを使います。
+// localFS は共有の代わりにこの PC のディレクトリを使います。
 type localFS struct {
 	root string
 
@@ -34,8 +34,8 @@ type localFS struct {
 	failures map[string]*fakeFailure
 }
 
-// localShare は取り消しの合図を伴った localFS です。
-// 蓄えは元と共有します。
+// localShare は取り消しの通知を伴った localFS です。
+// 保存データは元と共有します。
 type localShare struct {
 	*localFS
 	ctx context.Context
@@ -72,7 +72,7 @@ func (l *localFS) check(op string) error {
 	return nil
 }
 
-// abs は共有の中のパスを、この計算機のパスに直します。
+// abs は共有の中のパスを、この PC のパスに直します。
 func (l *localFS) abs(name string) string {
 	name = strings.TrimPrefix(strings.ReplaceAll(name, "\\", "/"), "/")
 	return filepath.Join(l.root, filepath.FromSlash(name))
@@ -150,7 +150,7 @@ func (l *localFS) Rename(oldpath, newpath string) error {
 	if err := l.check("rename"); err != nil {
 		return err
 	}
-	// SMB の改名は置き換え先があると失敗する。実物に合わせる。
+	// SMB の名前の変更は置き換え先があると失敗する。実物に合わせる。
 	if _, err := os.Stat(l.abs(newpath)); err == nil {
 		return &os.LinkError{
 			Op:  "rename",
@@ -171,7 +171,7 @@ func (l *localFS) Chtimes(name string, atime, mtime time.Time) error {
 
 func (l *localFS) Close() error { return nil }
 
-// newTestStorage は試験用のストレージを作ります。
+// newTestStorage はテスト用のストレージを作ります。
 func newTestStorage(t *testing.T, mutate ...func(*Config)) (context.Context, *localFS, *Storage) {
 	t.Helper()
 
@@ -179,7 +179,7 @@ func newTestStorage(t *testing.T, mutate ...func(*Config)) (context.Context, *lo
 	fs := newLocalFS(dir)
 
 	cfg := Config{
-		Name:       "偽smb",
+		Name:       "テスト用smb",
 		Host:       "example.invalid",
 		Share:      "共有",
 		fsOverride: fs,

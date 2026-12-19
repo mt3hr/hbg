@@ -1,7 +1,7 @@
 // Package hbghome は hbg が使うファイルの置き場所を解決します。
 //
 // 設定・認証情報・ログ・キャッシュはすべて 1 つのディレクトリの下にまとめます。
-// 既定は $HOME/hbg で、環境変数 HBG_HOME で変更できます。
+// デフォルトは $HOME/hbg で、環境変数 HBG_HOME で変更できます。
 //
 //	$HOME/hbg/
 //	├── configs/
@@ -24,7 +24,7 @@ import (
 	"path/filepath"
 )
 
-// EnvHome は根ディレクトリを上書きする環境変数名です。
+// EnvHome はルートディレクトリを上書きする環境変数名です。
 const EnvHome = "HBG_HOME"
 
 // パーミッション。認証情報を含むため、所有者だけが読めるようにします。
@@ -35,7 +35,7 @@ const (
 	FilePerm fs.FileMode = 0o600
 )
 
-// Root は hbg の根ディレクトリを返します。
+// Root は hbg のルートディレクトリを返します。
 // HBG_HOME が設定されていればそれを、なければ $HOME/hbg を返します。
 // ディレクトリの作成は行いません。
 func Root() (string, error) {
@@ -54,7 +54,7 @@ func Root() (string, error) {
 	return filepath.Join(home, "hbg"), nil
 }
 
-// 根ディレクトリ直下のディレクトリ名。
+// ルートディレクトリ直下のディレクトリ名。
 const (
 	configsDirName     = "configs"
 	tokensDirName      = "tokens"

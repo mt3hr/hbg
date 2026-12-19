@@ -120,7 +120,7 @@ func TestLoadConfigKeepsExistingFile(t *testing.T) {
 
 // 初回起動では、作ったことを知らせることを確かめます。
 //
-// 黙って作ると、利用者は自分が編集すべきファイルの場所を知る手立てが
+// 知らせずに作ると、利用者は自分が編集すべきファイルの場所を知る手立てが
 // ありません。
 func TestFirstRunTellsWhereConfigIs(t *testing.T) {
 	root := t.TempDir()

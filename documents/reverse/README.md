@@ -6,7 +6,7 @@
 
 ### 作成の背景・目的
 
-hbg は2018年から書かれてきた道具ですが、体系的な設計資料がありませんでした。
+hbg は2018年から書かれてきたツールですが、体系的な設計資料がありませんでした。
 2026年の作り直しにあたって、次の目的で用意しました。
 
 - 既存のコードを読み解くための足がかり
@@ -29,14 +29,14 @@ hbg は2018年から書かれてきた道具ですが、体系的な設計資料
    どこに何があるかです。
 4. **[storage-interface.md](storage-interface.md)** — ストレージの抽象。
    すべてのバックエンドが満たす約束です。
-5. **[transfer-engine.md](transfer-engine.md)** — 転送エンジン。走査・比較・
+5. **[transfer-engine.md](transfer-engine.md)** — 転送エンジン。スキャン・比較・
    再試行・削除の流れです。
 6. **[backends.md](backends.md)** — バックエンドごとの実装。9種類それぞれの
    癖と、それにどう対処しているかです。
 7. **[error-handling.md](error-handling.md)** — 失敗の分類。待てば直るのか、
    直らないのかをどう決めているかです。
-8. **[testing-guide.md](testing-guide.md)** — 試験。適合性スイートと、
-   偽サーバーの作り方です。
+8. **[testing-guide.md](testing-guide.md)** — テスト。適合性スイートと、
+   モックサーバーの作り方です。
 
 ## 各資料の概要
 
@@ -49,7 +49,7 @@ hbg は2018年から書かれてきた道具ですが、体系的な設計資料
 | [transfer-engine.md](transfer-engine.md) | 転送の流れと、判断の表 | 転送の挙動を変えるとき |
 | [backends.md](backends.md) | 9種類の実装の要点 | 特定のストレージを直すとき |
 | [error-handling.md](error-handling.md) | 失敗の分類と再試行 | エラーまわりを触るとき |
-| [testing-guide.md](testing-guide.md) | 適合性スイート・偽サーバー・live 試験 | 試験を書くとき |
+| [testing-guide.md](testing-guide.md) | 適合性スイート・モックサーバー・live テスト | テストを書くとき |
 
 ## 図の見かた
 
@@ -75,5 +75,5 @@ Android 向けにビルドする場合は `CGO_ENABLED=1` が必須で、Linux �
 `go.mod` / `go.sum` はリポジトリで管理しています。依存を変えたら
 `go mod tidy` の結果も一緒にコミットしてください（CI で差分を検査しています）。
 
-試験は docker も認証情報も必要としません。詳しくは
+テストは docker も認証情報も必要としません。詳しくは
 [testing-guide.md](testing-guide.md) を見てください。

@@ -43,7 +43,7 @@ func loginFlow(oauthCfg *oauth2.Config, opts auth.LoginOptions) *auth.Flow {
 		UsePKCE: true,
 		// Dropbox はリダイレクトURIの完全一致を要求するため、
 		// アプリ登録時に設定したホストとポートを使う。
-		// 既定の 127.0.0.1 のままだと invalid redirect uri になる。
+		// デフォルトの 127.0.0.1 のままだと invalid redirect uri になる。
 		FixedPorts:           auth.DropboxRedirectPorts,
 		RedirectHost:         auth.DropboxRedirectHost,
 		ExtraAuthCodeOptions: auth.DropboxAuthCodeOptions(),
@@ -76,7 +76,7 @@ func Login(ctx context.Context, cfg Config, opts auth.LoginOptions) error {
 
 // retryPolicy は API 呼び出しの再試行方針です。
 //
-// Dropbox SDK は既定では再試行しません。一方 Google API のクライアントは
+// Dropbox SDK はデフォルトでは再試行しません。一方 Google API のクライアントは
 // 内部で再試行を持つため、以前は「Drive だけ再試行が効いて Dropbox は
 // 効かない」という非対称がありました。
 func retryPolicy() *retry.Policy {

@@ -28,10 +28,10 @@ type Config struct {
 	RootFolderID string
 
 	// NativeFiles は Google ドキュメントなどネイティブ形式の扱いです。
-	// "error"（既定）か "skip" を指定します。
+	// "error"（デフォルト）か "skip" を指定します。
 	NativeFiles string
 
-	// UseTrash が偽なら、削除でゴミ箱に入れず完全に消します。
+	// UseTrash が false なら、削除でゴミ箱に入れず完全に消します。
 	UseTrash *bool
 }
 

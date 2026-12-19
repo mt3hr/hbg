@@ -24,7 +24,7 @@ const (
 	ProviderAWS = "aws"
 	// ProviderR2 は Cloudflare R2 です。
 	ProviderR2 = "r2"
-	// ProviderB2 は Backblaze B2 の S3 互換の口です。
+	// ProviderB2 は Backblaze B2 の S3 互換 API です。
 	ProviderB2 = "b2"
 	// ProviderMinIO は MinIO です。
 	ProviderMinIO = "minio"
@@ -49,13 +49,13 @@ type Config struct {
 
 	// Provider は提供元です。省略すると aws です。
 	Provider string
-	// Bucket は入れ物の名前です。
+	// Bucket はバケットの名前です。
 	Bucket string
 	// Region は地域です。省略できる提供元もあります。
 	Region string
 	// Endpoint は接続先です。提供元から決まる場合は省略できます。
 	Endpoint string
-	// AccountID は Cloudflare R2 の口座IDです。接続先の組み立てに使います。
+	// AccountID は Cloudflare R2 のアカウントIDです。接続先の組み立てに使います。
 	AccountID string
 
 	// AccessKeyID と SecretAccessKey は認証情報です。
@@ -67,27 +67,27 @@ type Config struct {
 	// Profile は ~/.aws の設定のうち、どれを使うかです。
 	Profile string
 
-	// ForcePathStyle が真なら、入れ物の名前をパスに含めます。
-	// MinIO のように名前を副ドメインにできない相手で使います。
+	// ForcePathStyle が true なら、バケットの名前をパスに含めます。
+	// MinIO のように名前をサブドメインにできない相手で使います。
 	ForcePathStyle bool
 
 	// StorageClass は書き込むときの保管の種類です。
 	StorageClass string
 	// ListMetadata は一覧のときに更新時刻をどう求めるかです。
-	// "head"（既定）か "none" を指定します。
+	// "head"（デフォルト）か "none" を指定します。
 	ListMetadata string
-	// DirectoryMarkers が偽なら、空のディレクトリを表す印を書きません。
+	// DirectoryMarkers が false なら、空のディレクトリを表すマーカーを書きません。
 	DirectoryMarkers *bool
 
 	// UploadPartSizeMiB は分割送信の1つぶんの大きさです。0 なら自動です。
 	UploadPartSizeMiB int64
-	// UploadConcurrency は分割送信の同時数です。0 なら既定値です。
+	// UploadConcurrency は分割送信の同時数です。0 ならデフォルト値です。
 	UploadConcurrency int
 
 	// Root を指定すると、その下を起点として扱います。
 	Root string
 
-	// clientOverride は試験のために接続先を差し替えるためのものです。
+	// clientOverride はテストのために接続先を差し替えるためのものです。
 	clientOverride *awss3.Client
 }
 
@@ -115,7 +115,7 @@ func (c Config) directoryMarkers() bool {
 // validate は接続を試みる前に設定の不足を知らせます。
 func (c Config) validate() error {
 	if c.Bucket == "" {
-		return errors.New("入れ物（bucket）が指定されていません")
+		return errors.New("バケット（bucket）が指定されていません")
 	}
 
 	switch c.provider() {
@@ -139,7 +139,7 @@ func (c Config) validate() error {
 	return nil
 }
 
-// endpoint は接続先を決めます。空なら SDK の既定に任せます。
+// endpoint は接続先を決めます。空なら SDK のデフォルトに任せます。
 func (c Config) endpoint() string {
 	if c.Endpoint != "" {
 		return c.Endpoint
@@ -208,8 +208,8 @@ func s3Options(cfg Config) []func(*awss3.Options) {
 			o.UsePathStyle = cfg.ForcePathStyle
 
 			if cfg.provider() != ProviderAWS {
-				// aws-sdk-go-v2 は 2025年1月の版から、要求に CRC32 の
-				// 検査値を既定で付けるようになった。AWS 以外の相手では
+				// aws-sdk-go-v2 は 2025年1月のバージョンから、要求に CRC32 の
+				// 検査値をデフォルトで付けるようになった。AWS 以外の相手では
 				// これが署名の食い違いとして拒否されることがある。
 				// 相手が求めたときだけ付ける。
 				o.RequestChecksumCalculation = aws.RequestChecksumCalculationWhenRequired
@@ -252,7 +252,7 @@ func resolveCredentials(cfg Config) (aws.CredentialsProvider, error) {
 		stored.AccessKeyID, stored.SecretAccessKey, stored.SessionToken), nil
 }
 
-// credentialsPath は認証情報を置く既定の場所です。
+// credentialsPath は認証情報を置くデフォルトの場所です。
 func credentialsPath(name string) (string, error) {
 	dir, err := hbghome.CredentialsDir()
 	if err != nil {

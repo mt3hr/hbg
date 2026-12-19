@@ -14,19 +14,19 @@ import (
 	"golang.org/x/crypto/ssh"
 )
 
-// 試験用の SSH + SFTP サーバーです。
+// テスト用の SSH + SFTP サーバーです。
 //
 // docker も外部のサーバーもなしに、実際のやりとりを通して
-// 試験できるようにするためのものです。pkg/sftp はサーバー側の
+// テストできるようにするためのものです。pkg/sftp はサーバー側の
 // 実装も持っているので、それを本物のファイルシステムに向けます。
 
-// testUser と testPassword は試験用のログイン情報です。
+// testUser と testPassword はテスト用のログイン情報です。
 const (
-	testUser     = "試験利用者"
+	testUser     = "テスト利用者"
 	testPassword = "ひみつ"
 )
 
-// fakeServer は立ち上げた試験用サーバーです。
+// fakeServer は立ち上げたテスト用サーバーです。
 type fakeServer struct {
 	addr     string
 	hostKey  ssh.PublicKey
@@ -37,7 +37,7 @@ type fakeServer struct {
 	sessions int
 }
 
-// startFakeServer は試験用のサーバーを立ち上げます。
+// startFakeServer はテスト用のサーバーを立ち上げます。
 // rootDir 配下を、ログイン直後のディレクトリとして見せます。
 func startFakeServer(t *testing.T, rootDir string) *fakeServer {
 	t.Helper()
@@ -72,7 +72,7 @@ func startFakeServer(t *testing.T, rootDir string) *fakeServer {
 	return s
 }
 
-// generateHostKey は試験用のホスト鍵を作ります。
+// generateHostKey はテスト用のホスト鍵を作ります。
 func generateHostKey(t *testing.T) ssh.Signer {
 	t.Helper()
 
@@ -157,7 +157,7 @@ func subsystemName(payload []byte) string {
 	return msg.Name
 }
 
-// connect は試験用サーバーへ繋いだストレージを返します。
+// connect はテスト用サーバーへ繋いだストレージを返します。
 func (s *fakeServer) connect(t *testing.T, mutate ...func(*Config)) (*Storage, []string) {
 	t.Helper()
 
@@ -168,7 +168,7 @@ func (s *fakeServer) connect(t *testing.T, mutate ...func(*Config)) (*Storage, [
 
 	notices := []string{}
 	cfg := Config{
-		Name:                  "偽sftp",
+		Name:                  "テスト用sftp",
 		Host:                  host,
 		User:                  testUser,
 		Password:              testPassword,

@@ -8,7 +8,7 @@ import (
 	"github.com/mt3hr/hbg/storage/storagetest"
 )
 
-// テスト用の偽ストレージであっても、適合性テストは通す。
+// テスト用のモックのストレージであっても、適合性テストは通す。
 // 実装がずれていると、これを使ったエンジンのテストが
 // 実際の挙動とかけ離れてしまうため。
 func TestConformance(t *testing.T) {

@@ -18,13 +18,13 @@ import (
 // 空でないディレクトリを消さない判断といった hbg 側の振る舞いを
 // 適合性スイートで確かめられます。
 //
-// 通信そのもの（SMB の手続き・認証・文字符号）は go-smb2 の受け持ちなので、
-// ここでは試験しません。実物に対する試験は integration の印を付けた
+// 通信そのもの（SMB の手続き・認証・文字コード）は go-smb2 の受け持ちなので、
+// ここではテストしません。実物に対するテストは integration のタグを付けた
 // ほうにあります。
 
 // fileSystem は共有の中のファイル操作です。
 type fileSystem interface {
-	// WithContext は取り消しの合図を伝えた共有を返します。
+	// WithContext は取り消しの通知を伝えた共有を返します。
 	WithContext(ctx context.Context) fileSystem
 
 	Create(name string) (file, error)

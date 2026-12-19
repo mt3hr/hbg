@@ -13,17 +13,17 @@ import (
 	"time"
 )
 
-// Microsoft Graph は OneDrive の窓口です。hbg が使うのは
+// Microsoft Graph は OneDrive を操作する API です。hbg が使うのは
 // ファイルの一覧・取得・作成・削除・移動・コピーだけなので、
 // 必要なところだけ自前で組み立てます。
 //
 // 公式の SDK を使わないのは、生成された部品が非常に大きく、
-// 取り込むだけでビルドと試験の時間が桁違いに伸びるためです。
-// hbg が触るのは10ほどの窓口なので、割に合いません。
+// 取り込むだけでビルドとテストの時間が桁違いに伸びるためです。
+// hbg が触るのは10ほどの API なので、割に合いません。
 //
 // 認証は他のクラウドと同じ仕組み（internal/auth）に載せます。
 
-// graphBase は Graph の入口です。
+// graphBase は Graph のベース URL です。
 const graphBase = "https://graph.microsoft.com/v1.0"
 
 // itemFields は1件について取得する項目です。
@@ -36,7 +36,7 @@ const listPageSize = 200
 type graphClient struct {
 	http *http.Client
 	base string
-	// driveRoot はドライブの入口です（"/me/drive" など）。
+	// driveRoot はドライブを指すパスです（"/me/drive" など）。
 	driveRoot string
 }
 
@@ -299,7 +299,7 @@ func (c *graphClient) deleteItem(ctx context.Context, p string) error {
 	return c.doJSON(ctx, http.MethodDelete, c.itemURL(p, ""), nil, nil)
 }
 
-// patchItem は項目の情報を書き換えます。移動や改名にも使います。
+// patchItem は項目の情報を書き換えます。移動や名前の変更にも使います。
 func (c *graphClient) patchItem(ctx context.Context, p string, body map[string]any) (*driveItem, error) {
 	var item driveItem
 	if err := c.doJSON(ctx, http.MethodPatch, c.itemURL(p, ""), body, &item); err != nil {

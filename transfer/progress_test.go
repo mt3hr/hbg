@@ -12,7 +12,7 @@ import (
 	"github.com/mt3hr/hbg/transfer"
 )
 
-// scanWatcher は走査の終わりが知らされるのを待つ Reporter です。
+// scanWatcher はスキャンの終わりが知らされるのを待つ Reporter です。
 type scanWatcher struct {
 	progress.Nop
 
@@ -35,7 +35,7 @@ func (w *scanWatcher) StartFile(name string, size int64) progress.FileTracker {
 	return w.Nop.StartFile(name, size)
 }
 
-// 走査が終わった時点でそれが知らされることを確認します。
+// スキャンが終わった時点でそれが知らされることを確認します。
 //
 // 以前は転送がすべて終わってから知らされていたので、
 // 「調査中」の表示が最後まで消えず、総量も確定しないままでした。
@@ -55,7 +55,7 @@ func TestScanDoneReportedWhenScanEnds(t *testing.T) {
 		t.Fatalf("Run: %v", err)
 	}
 	if watcher.late.Load() {
-		t.Error("転送が終わるまで走査の終わりが知らされなかった")
+		t.Error("転送が終わるまでスキャンの終わりが知らされなかった")
 	}
 	if result.Transferred != 2 {
 		t.Errorf("Transferred = %d, want 2", result.Transferred)
@@ -132,7 +132,7 @@ func (t *countingTracker) Finish()                    { t.rec.finished.Add(1) }
 
 // --dry-run でも、片付いたことが表示側へ伝わることを確認します。
 //
-// 伝わらないと、走査で数えたぶんだけ進みぐあいが足りないままになります。
+// 伝わらないと、スキャンで数えたぶんだけ進みぐあいが足りないままになります。
 func TestDryRunReportsFiles(t *testing.T) {
 	src, dst := newPair(t)
 	put(t, src, "/data/a.txt", "aaa")

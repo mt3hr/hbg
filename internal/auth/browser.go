@@ -7,7 +7,7 @@ import (
 	"runtime"
 )
 
-// OpenBrowser は既定のブラウザで URL を開きます。
+// OpenBrowser はデフォルトのブラウザで URL を開きます。
 //
 // 依存を増やさないよう、OS ごとの標準的なコマンドを直接呼びます。
 func OpenBrowser(url string) error {

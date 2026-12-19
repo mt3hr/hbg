@@ -15,7 +15,7 @@ func init() {
 		Summary: "SMB（Windows のファイル共有・Samba）",
 		ConfigDoc: `  # - name: nas
   #   type: smb
-  #   host: 計算機の名前    # "\\計算機\共有" ではなく分けて書く
+  #   host: ホスト名（サーバー名・PC 名）    # "\\サーバー名\共有名" ではなく分けて書く
   #   share: 共有の名前
   #   user: ログイン名
   #   password: ${SMB_PASSWORD}

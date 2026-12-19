@@ -151,12 +151,12 @@ func TestNewResolverValidatesEagerly(t *testing.T) {
 		}
 	})
 
-	t.Run("知らない種別", func(t *testing.T) {
+	t.Run("未対応の種別", func(t *testing.T) {
 		_, err := backend.NewResolver([]backend.Entry{
 			{Name: "x", Type: "そんな種別はない"},
 		})
 		if err == nil {
-			t.Fatal("知らない種別なのに成功した")
+			t.Fatal("未対応の種別なのに成功した")
 		}
 		if !strings.Contains(err.Error(), "不明") {
 			t.Errorf("err = %v", err)
@@ -185,7 +185,7 @@ func TestResolverGetUnknownName(t *testing.T) {
 
 	_, err = r.Get(context.Background(), "ない名前")
 	if err == nil {
-		t.Fatal("知らない名前なのに成功した")
+		t.Fatal("未登録の名前なのに成功した")
 	}
 	// 設定にある名前を案内すること
 	if !strings.Contains(err.Error(), "local") {

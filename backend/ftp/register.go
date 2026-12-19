@@ -13,7 +13,7 @@ import (
 func init() {
 	backend.Register(backend.Descriptor{
 		Type:    Type,
-		Summary: "FTP（既定で AUTH TLS）",
+		Summary: "FTP（デフォルトで AUTH TLS）",
 		ConfigDoc: `  # - name: ftp
   #   type: ftp
   #   host: サーバーのホスト名
@@ -23,7 +23,7 @@ func init() {
   #   tls: explicit            # explicit / implicit / none
   #   insecure_skip_verify: false
   #   disable_epsv: false      # 古いサーバー向け
-  #   disable_mlsd: false      # 一覧の形が壊れているサーバー向け
+  #   disable_mlsd: false      # 一覧の形式が正しくないサーバー向け
   #   max_conns: 4
   #   root: 起点にするディレクトリ
 `,

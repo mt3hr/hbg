@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-// ローテーションの既定値。
+// ローテーションのデフォルト値。
 const (
 	DefaultMaxSizeBytes = 10 * 1024 * 1024 // 10MiB
 	DefaultMaxBackups   = 5

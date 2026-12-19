@@ -29,18 +29,18 @@ type Harness struct {
 	// 後始末は t.Cleanup で行ってください。
 	NewStorage func(t *testing.T) (storage.Storage, string)
 
-	// SkipLargeDirs を真にすると、件数の多いディレクトリの試験を飛ばします。
+	// SkipLargeDirs を true にすると、件数の多いディレクトリのテストを飛ばします。
 	// 実際のクラウドに対して実行する場合に使います。
 	SkipLargeDirs bool
 
-	// LargeDirCount は件数の多いディレクトリの試験で作る数です。0 なら既定値。
+	// LargeDirCount は件数の多いディレクトリのテストで作る数です。0 ならデフォルト値。
 	LargeDirCount int
 
-	// IllegalNameChars は、試験の環境が扱えない文字です。
+	// IllegalNameChars は、テストの環境が扱えない文字です。
 	//
-	// ストレージ自身の制限ではなく、試験に使っているサーバーや
+	// ストレージ自身の制限ではなく、テストに使っているサーバーや
 	// ファイルシステムの都合で試せないものをここに書きます。
-	// 例えば SFTP の試験用サーバーを Windows で動かすと、
+	// 例えば SFTP のテスト用サーバーを Windows で動かすと、
 	// ファイル名の中の "\\" がディレクトリの区切りになってしまいます。
 	// ストレージ自身の制限は Features.IllegalChars で表してください。
 	IllegalNameChars string
@@ -153,7 +153,7 @@ func testBasics(t *testing.T, h Harness) {
 		t.Errorf("Stat の Size = %d, want 5", stat.Size)
 	}
 	if stat.IsDir {
-		t.Error("ファイルなのに IsDir が真")
+		t.Error("ファイルなのに IsDir が true")
 	}
 	if stat.Name != "hello.txt" {
 		t.Errorf("Name = %q, want hello.txt", stat.Name)
@@ -271,7 +271,7 @@ func testDirectories(t *testing.T, h Harness) {
 		t.Fatalf("Mkdir: %v", err)
 	}
 
-	// 冪等であること
+	// 何度呼んでも同じ結果になること
 	if err := s.Mkdir(ctx, dir); err != nil {
 		t.Errorf("2回目の Mkdir でエラー: %v", err)
 	}
@@ -285,7 +285,7 @@ func testDirectories(t *testing.T, h Harness) {
 		t.Fatalf("Stat: %v", err)
 	}
 	if !stat.IsDir {
-		t.Error("ディレクトリなのに IsDir が偽")
+		t.Error("ディレクトリなのに IsDir が false")
 	}
 
 	if names := listNames(t, ctx, s, dir); len(names) != 0 {
@@ -371,7 +371,7 @@ func testUnusualNames(t *testing.T, h Harness) {
 	if !s.Features().OSPath {
 		// クラウドストレージではふつうの文字。区切りに読み替えて
 		// しまうと、別の場所のファイルとして扱われる。
-		names = append(names, `逆斜線\を含む.txt`)
+		names = append(names, `バックスラッシュ\を含む.txt`)
 	}
 
 	illegal := s.Features().IllegalChars + h.IllegalNameChars
@@ -428,10 +428,10 @@ func testListEarlyStop(t *testing.T, h Harness) {
 // 件数の多いディレクトリで、すべての項目が返ることを確認します。
 //
 // Google Drive の実装には、ページ分割の続きをたどっておらず
-// 1000件を超えるぶんが黙って欠落する不具合がありました。
+// 1000件を超えるぶんがエラーが出ないまま欠落する不具合がありました。
 func testManyEntries(t *testing.T, h Harness) {
 	if h.SkipLargeDirs {
-		t.Skip("件数の多いディレクトリの試験は飛ばす設定です")
+		t.Skip("件数の多いディレクトリのテストは飛ばす設定です")
 	}
 
 	ctx, s, root := setup(t, h)
@@ -454,7 +454,7 @@ func testManyEntries(t *testing.T, h Harness) {
 		t.Fatalf("List: %v", err)
 	}
 	if len(entries) != count {
-		t.Errorf("List が %d 件、期待は %d 件（ページ分割の続きを辿っていない可能性）", len(entries), count)
+		t.Errorf("List が %d 件、期待は %d 件（ページ分割の続きをたどっていない可能性）", len(entries), count)
 	}
 }
 
@@ -683,7 +683,7 @@ func testMove(t *testing.T, h Harness) {
 	dst := path.Join(root, "dst.txt")
 	put(t, ctx, s, src, "移動する内容")
 
-	// Mover がなくてもヘルパがコピーと削除で肩代わりする
+	// Mover がなくてもヘルパがコピーと削除で代わりに行う
 	if err := storage.Move(ctx, s, src, dst); err != nil {
 		t.Fatalf("Move: %v", err)
 	}

@@ -14,7 +14,7 @@ import (
 	"github.com/spf13/viper"
 )
 
-// defaultPort は SMB の既定のポートです。
+// defaultPort は SMB のデフォルトのポートです。
 const defaultPort = 445
 
 // dialTimeout は接続の待ち時間です。
@@ -25,12 +25,12 @@ type Config struct {
 	// Name は設定ファイルで付けた名前です。
 	Name string
 
-	// Host は接続先の計算機です。
+	// Host は接続先のホスト名です。
 	//
 	// "\\server\share" という書き方は受け付けません。Windows の
-	// パスの書き方とファイル名の区切りが混ざって、どこまでが計算機名で
+	// パスの書き方とファイル名の区切りが混ざって、どこまでがホスト名で
 	// どこからが共有名なのか決められなくなるためです。
-	// 計算機と共有はそれぞれ host と share で指定してください。
+	// ホストと共有はそれぞれ host と share で指定してください。
 	Host string
 	// Port は接続先のポートです。0 なら 445 です。
 	Port int
@@ -39,7 +39,7 @@ type Config struct {
 
 	// User はログイン名です。
 	User string
-	// Password は合言葉です。
+	// Password はパスワードです。
 	// 設定ファイルへの直接記述は避け、${環境変数} での指定を推奨します。
 	Password string
 	// Domain は所属です。省略できます。
@@ -48,7 +48,7 @@ type Config struct {
 	// Root を指定すると、共有の中のその下を起点として扱います。
 	Root string
 
-	// fsOverride は試験のためにファイル操作を差し替えるためのものです。
+	// fsOverride はテストのためにファイル操作を差し替えるためのものです。
 	fsOverride fileSystem
 }
 
@@ -74,8 +74,8 @@ func (c Config) validate() error {
 
 	// "\\server\share" と書かれた場合に、何が悪いのかを伝える。
 	if len(c.Host) >= 2 && c.Host[0] == '\\' && c.Host[1] == '\\' {
-		return fmt.Errorf(`host には計算機の名前だけを指定してください（%q が指定されました）。`+
-			`"\\計算機\共有" ではなく host と share に分けて書きます`, c.Host)
+		return fmt.Errorf(`host にはホスト名（サーバー名・PC 名）だけを指定してください（%q が指定されました）。`+
+			`"\\サーバー名\共有名" ではなく host と share に分けて書きます`, c.Host)
 	}
 	return nil
 }
@@ -147,7 +147,7 @@ func resolveCredentials(cfg Config) (user, password string, err error) {
 	return stored.User, stored.Password, nil
 }
 
-// credentialsPath はログイン情報を置く既定の場所です。
+// credentialsPath はログイン情報を置くデフォルトの場所です。
 func credentialsPath(name string) (string, error) {
 	dir, err := hbghome.CredentialsDir()
 	if err != nil {

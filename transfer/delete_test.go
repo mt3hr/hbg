@@ -194,7 +194,7 @@ func TestSyncIgnoresPartFiles(t *testing.T) {
 	//
 	// 時刻を明示しないと、書いた時刻と転送を始めた時刻が
 	// 時計の粒度によって同じ値になったりならなかったりして、
-	// 置き去りの残骸(TestSyncDeletesStalePartFiles)との境目で揺れる。
+	// 置き去りの一時ファイル(TestSyncDeletesStalePartFiles)との境目で揺れる。
 	if err := dst.SetModTime(context.Background(), "/backup/data/.b.txt.hbgpart",
 		time.Now().Add(time.Minute)); err != nil {
 		t.Fatalf("SetModTime: %v", err)
@@ -211,9 +211,9 @@ func TestSyncIgnoresPartFiles(t *testing.T) {
 	}
 }
 
-// やり直しをまたいでも、削除の件数が数え落とされないことを確かめます。
+// やり直しをまたいでも、削除の件数が数え漏れないことを確かめます。
 //
-// 何回かに分けて実行したとき、集計の側で拾い忘れると
+// 何回かに分けて実行したとき、集計の側で数え忘れると
 // 「消したのに0件と報告される」ことになります。
 func TestSyncDeleteCountSurvivesPasses(t *testing.T) {
 	src, dst := newPair(t)

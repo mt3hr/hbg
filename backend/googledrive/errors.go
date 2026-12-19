@@ -11,7 +11,7 @@ import (
 	"google.golang.org/api/googleapi"
 )
 
-// Google API のエラーは HTTP の状態コードと reason の2段で表されます。
+// Google API のエラーは HTTP の状態コードと reason の2つで表されます。
 //
 //	401 → 認証が通っていない
 //	403 → 権限がないか、要求が多すぎる（reason で区別する）
@@ -19,7 +19,7 @@ import (
 //	429 → 要求が多すぎる
 //	5xx → 一時的な障害
 //
-// 403 が権限と流量制限の両方に使われるのが厄介なところで、
+// 403 が権限とリクエスト数制限の両方に使われるのが厄介なところで、
 // reason を見ないと「待てば直るのか」を判断できません。
 
 // wrapErr は Drive のエラーを storage のエラーに変換します。
@@ -44,16 +44,16 @@ func (g *Storage) wrapErr(op, path string, err error) error {
 	}
 }
 
-// verdict は失敗の見立てです。
+// verdict は失敗の判定結果です。
 type verdict struct {
-	// sentinel は対応する番兵エラーです。該当するものがなければ nil です。
+	// sentinel は対応する判定用のエラーです。該当するものがなければ nil です。
 	sentinel error
 	class    storage.Class
 	// retryAfter はサーバーから指示された待ち時間です。
 	retryAfter time.Duration
 }
 
-// classify はエラーの見立てを求めます。
+// classify はエラーの判定結果を求めます。
 func classify(err error) verdict {
 	switch {
 	case errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded):
@@ -83,7 +83,7 @@ func classifyStatus(code int, reason string) verdict {
 	case http.StatusTooManyRequests:
 		return verdict{class: storage.ClassRateLimit}
 	case http.StatusForbidden:
-		// 403 は権限と流量制限の両方に使われる。
+		// 403 は権限とリクエスト数制限の両方に使われる。
 		// reason を見ないと、待てば直るのかどうかが分からない。
 		switch reason {
 		case "rateLimitExceeded", "userRateLimitExceeded", "sharingRateLimitExceeded":

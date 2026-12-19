@@ -65,7 +65,7 @@ type readError struct{}
 
 func (*readError) Error() string { return "読み取りに失敗しました" }
 
-// シンボリックリンクを辿らないことを確認します。
+// シンボリックリンクをたどらないことを確認します。
 // 以前は os.Stat を使っており、リンク先を見ていました。
 func TestListDoesNotFollowSymlinks(t *testing.T) {
 	if os.PathSeparator == '\\' {
@@ -97,7 +97,7 @@ func TestListDoesNotFollowSymlinks(t *testing.T) {
 // 読み取り専用のファイルを置き換えられることを確認します。
 //
 // Windows の os.Rename は MOVEFILE_REPLACE_EXISTING なので、
-// 属性を落とさないと Access is denied で失敗していました。
+// 属性を解除しないと Access is denied で失敗していました。
 // ミラー用途では、この1件の失敗が sync --delete の削除を丸ごと止めます。
 func TestPutReplacesReadOnlyFile(t *testing.T) {
 	ctx := context.Background()
@@ -156,9 +156,9 @@ func TestFeaturesDeclaresOptionalInterfaces(t *testing.T) {
 
 	f := s.Features()
 	if !f.AtomicPut {
-		t.Error("一時ファイル経由で書いているので AtomicPut は真であるべき")
+		t.Error("一時ファイル経由で書いているので AtomicPut は true であるべき")
 	}
 	if !f.OSPath {
-		t.Error("OS のパス規則に従うので OSPath は真であるべき")
+		t.Error("OS のパス規則に従うので OSPath は true であるべき")
 	}
 }

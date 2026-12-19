@@ -41,7 +41,7 @@ func TestStatsETAIgnoresSkipped(t *testing.T) {
 	if !ok {
 		t.Fatal("残り時間が求められなかった")
 	}
-	// 残り 500MB を 50MB/秒 で運ぶので、およそ10秒。
+	// 残り 500MB を 50MB/秒 で転送するので、およそ10秒。
 	if eta < 9*time.Second || eta > 11*time.Second {
 		t.Errorf("残り時間 = %v, want 約10秒", eta)
 	}
@@ -66,13 +66,13 @@ func TestStatsETAUsesFileCount(t *testing.T) {
 		t.Fatal("残り時間が求められなかった")
 	}
 	// 量から求めると残り1000バイトぶんで11秒だが、
-	// 残り900件を1秒に1件で運ぶので実際には900秒かかる。
+	// 残り900件を1秒に1件で転送するので実際には900秒かかる。
 	if eta < 890*time.Second || eta > 910*time.Second {
 		t.Errorf("残り時間 = %v, want 900秒ほど", eta)
 	}
 }
 
-// 走査中は、残り時間が下限であることが分かる形になっていることを確認します。
+// スキャン中は、残り時間が下限であることが分かる形になっていることを確認します。
 func TestStatsETATextWhileScanning(t *testing.T) {
 	s := newStats()
 	s.started = time.Now().Add(-10 * time.Second)
@@ -81,20 +81,20 @@ func TestStatsETATextWhileScanning(t *testing.T) {
 	s.doneBytes.Store(1000)
 
 	if got := s.etaText(); got != "残り 0:10+" {
-		t.Errorf("走査中の表示 = %q, want \"残り 0:10+\"", got)
+		t.Errorf("スキャン中の表示 = %q, want \"残り 0:10+\"", got)
 	}
 
 	s.endScan(1, 2, 2000)
 	if got := s.etaText(); got != "残り 0:10" {
-		t.Errorf("走査後の表示 = %q, want \"残り 0:10\"", got)
+		t.Errorf("スキャン後の表示 = %q, want \"残り 0:10\"", got)
 	}
 }
 
 // 見つけたぶんが片付いてしまっているときは、
-// 走査中である限り残り時間を出さないことを確認します。
+// スキャン中である限り残り時間を出さないことを確認します。
 //
 // ここで 0:00 と出すと、すぐ終わるように見えてしまいます。
-// すでにコピー済みのものが多い場合、実際にはこのあと何分も走査が続きます。
+// すでにコピー済みのものが多い場合、実際にはこのあと何分もスキャンが続きます。
 func TestStatsETATextWaitingForScan(t *testing.T) {
 	s := newStats()
 	s.started = time.Now().Add(-10 * time.Second)
@@ -104,18 +104,18 @@ func TestStatsETATextWaitingForScan(t *testing.T) {
 	s.skip(1000)
 
 	if got := s.etaText(); got != "残り --:--" {
-		t.Errorf("走査中の表示 = %q, want \"残り --:--\"", got)
+		t.Errorf("スキャン中の表示 = %q, want \"残り --:--\"", got)
 	}
 }
 
-// やり直しで走査を数え直しても、総量が縮まないことを確認します。
+// やり直しでスキャンを数え直しても、総量が縮まないことを確認します。
 func TestStatsRescanKeepsTotal(t *testing.T) {
 	s := newStats()
 	s.beginScan()
 	s.scanProgress(2, 10, 5000)
 	s.endScan(2, 10, 5000)
 
-	// 2回目の走査は0から数え直しになる。
+	// 2回目のスキャンは0から数え直しになる。
 	s.beginScan()
 	s.scanProgress(1, 3, 1500)
 

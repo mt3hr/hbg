@@ -27,7 +27,7 @@ const (
 	StrictNo = "no"
 )
 
-// defaultPort は SSH の既定のポートです。
+// defaultPort は SSH のデフォルトのポートです。
 const defaultPort = 22
 
 // dialTimeout は接続の待ち時間です。
@@ -53,17 +53,17 @@ type Config struct {
 	KeyFile string
 	// KeyPassphrase は秘密鍵の複合に使う言葉です。
 	KeyPassphrase string
-	// UseAgent が真なら ssh-agent の鍵も使います。
+	// UseAgent が true なら ssh-agent の鍵も使います。
 	UseAgent bool
 
 	// KnownHostsFile はホスト鍵の記録の場所です。
 	// 省略した場合は $HOME/hbg/configs/known_hosts です。
 	//
-	// ~/.ssh/known_hosts を既定にしていないのは、hbg が他の道具の
+	// ~/.ssh/known_hosts をデフォルトにしていないのは、hbg が他のツールの
 	// 設定を書き換えないようにするためです。使いたい場合は明示してください。
 	KnownHostsFile string
 	// StrictHostKeyChecking はホスト鍵の確かめ方です。
-	// "yes"（既定）、"accept-new"、"no" のいずれかです。
+	// "yes"（デフォルト）、"accept-new"、"no" のいずれかです。
 	StrictHostKeyChecking string
 
 	// Root を指定すると、その下を起点として扱います。
@@ -225,7 +225,7 @@ func loadKey(cfg Config) (ssh.Signer, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		if !explicit && errors.Is(err, os.ErrNotExist) {
-			// 既定の場所に置いていないだけ。他の方法を試す。
+			// デフォルトの場所に置いていないだけ。他の方法を試す。
 			return nil, nil
 		}
 		return nil, fmt.Errorf("秘密鍵 %s を読めません: %w", path, err)
@@ -243,7 +243,7 @@ func loadKey(cfg Config) (ssh.Signer, error) {
 	if err != nil {
 		var passErr *ssh.PassphraseMissingError
 		if errors.As(err, &passErr) {
-			return nil, fmt.Errorf("秘密鍵 %s には合言葉が必要です。"+
+			return nil, fmt.Errorf("秘密鍵 %s にはパスフレーズが必要です。"+
 				"key_passphrase を指定してください", path)
 		}
 		return nil, fmt.Errorf("秘密鍵 %s を読めません: %w", path, err)
@@ -251,7 +251,7 @@ func loadKey(cfg Config) (ssh.Signer, error) {
 	return signer, nil
 }
 
-// defaultKeyPath は秘密鍵の既定の場所です。
+// defaultKeyPath は秘密鍵のデフォルトの場所です。
 func defaultKeyPath(name string) (string, error) {
 	dir, err := hbghome.CredentialsDir()
 	if err != nil {

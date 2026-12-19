@@ -32,7 +32,7 @@ var smallUploadLimit int64 = 4 * 1024 * 1024
 // 端数があると受け付けられません。
 const chunkUnit = 320 * 1024
 
-// defaultChunkSize は分割送信の1つぶんの既定の大きさです。
+// defaultChunkSize は分割送信の1つぶんのデフォルトの大きさです。
 // 公式には5〜10MiB が勧められています。
 var defaultChunkSize int64 = 10 * chunkUnit // 3200KiB
 
@@ -420,14 +420,14 @@ func (s *Storage) Purge(ctx context.Context, dir string) error {
 	return s.wrapErr("purge", dir, s.client.deleteItem(ctx, s.full(dir)))
 }
 
-// Move はサーバー側でファイルを移動・改名します。
+// Move はサーバー側でファイルの移動・名前の変更をします。
 func (s *Storage) Move(ctx context.Context, srcPath, dstPath string) error {
 	dstDir := path.Dir(cleanPath(dstPath))
 	if err := s.mkdirAll(ctx, s.full(dstDir)); err != nil {
 		return s.wrapErr("move", dstPath, err)
 	}
 
-	// 移動先にすでにあるものはどける。
+	// 移動先にすでにあるものは削除する。
 	// OneDrive の移動は上書きを受け付けない。
 	if _, err := s.client.getItem(ctx, s.full(dstPath)); err == nil {
 		if err := s.client.deleteItem(ctx, s.full(dstPath)); err != nil {

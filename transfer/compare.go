@@ -44,7 +44,7 @@ func ParseCompareFields(s string) ([]CompareField, error) {
 		case CompareSize, CompareModTime, CompareHash:
 			fields = append(fields, f)
 		default:
-			return nil, fmt.Errorf("知らない比較項目です: %q（size, modtime, hash のいずれか）", part)
+			return nil, fmt.Errorf("未対応の比較項目です: %q（size, modtime, hash のいずれか）", part)
 		}
 	}
 	if len(fields) == 0 {
@@ -60,13 +60,13 @@ type ComparePolicy struct {
 	// ModifyWindow はこの時間以内の更新時刻の差を同一とみなします。
 	// 0 なら両側の分解能から自動的に決めます。
 	ModifyWindow time.Duration
-	// Update が真なら、コピー先のほうが新しい場合は転送しません。
+	// Update が true なら、コピー先のほうが新しい場合は転送しません。
 	Update bool
-	// IgnoreExisting が真なら、コピー先にあるものは内容を問わず転送しません。
+	// IgnoreExisting が true なら、コピー先にあるものは内容を問わず転送しません。
 	IgnoreExisting bool
 }
 
-// DefaultComparePolicy は既定の判断規則です。
+// DefaultComparePolicy はデフォルトの判断規則です。
 func DefaultComparePolicy() ComparePolicy {
 	return ComparePolicy{
 		Fields: []CompareField{CompareSize, CompareModTime},
@@ -98,7 +98,7 @@ type Comparer struct {
 // NewComparer は判断器を作ります。
 //
 // ハッシュでの比較を求められたのに共通のハッシュがない場合は、
-// ここでエラーにします。黙ってサイズ比較に落とすと、
+// ここでエラーにします。警告なしにサイズ比較へ切り替えると、
 // 利用者は検証されたつもりで検証されていないことになるためです。
 func NewComparer(policy ComparePolicy, src, dst storage.Storage) (*Comparer, error) {
 	c := &Comparer{
@@ -120,7 +120,7 @@ func NewComparer(policy ComparePolicy, src, dst storage.Storage) (*Comparer, err
 
 	if policy.uses(CompareModTime) && !modTimeUsable(dst) {
 		// 更新時刻を保持できないストレージが相手なら、
-		// 時刻での比較は成り立たない。黙って無視せず知らせる。
+		// 時刻での比較は成り立たない。警告なしに無視せず知らせる。
 		return nil, fmt.Errorf(
 			"%s は最終更新時刻を保持できないため、時刻での比較ができません。"+
 				"--compare size または --compare size,hash を指定してください", dst.Type())
@@ -180,7 +180,7 @@ func (c *Comparer) Decide(ctx context.Context, srcInfo storage.FileInfo, dstInfo
 }
 
 // decideByModTime は最終更新時刻で判断します。
-// 判断がついた場合は decided が真になります。
+// 判断がついた場合は decided が true になります。
 func (c *Comparer) decideByModTime(srcInfo, dstInfo storage.FileInfo) (Action, string, bool) {
 	// どちらかの時刻が分からなければ、時刻では判断できない。
 	if srcInfo.ModTime.IsZero() || dstInfo.ModTime.IsZero() {
@@ -194,7 +194,7 @@ func (c *Comparer) decideByModTime(srcInfo, dstInfo storage.FileInfo) (Action, s
 		// コピー先のほうが新しい。
 		//
 		// 以前は時刻の差を絶対値で見ていたため、新しいファイルを
-		// 古いもので上書きしていた。既定では転送しない。
+		// 古いもので上書きしていた。デフォルトでは転送しない。
 		if c.policy.Update {
 			return ActionSkip, "コピー先のほうが新しい", true
 		}

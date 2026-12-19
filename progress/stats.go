@@ -15,20 +15,20 @@ type stats struct {
 	// started は数え始めた時刻です。速度と残り時間の分母になります。
 	started time.Time
 
-	// 走査で見つけた量。走査は転送と並行するので途中で増えていきます。
+	// スキャンで見つけた量。スキャンは転送と並行するので途中で増えていきます。
 	scanDirs  atomic.Int64
 	scanFiles atomic.Int64
 	scanBytes atomic.Int64
 
-	// scanning は走査がまだ続いているかどうかです。
+	// scanning はスキャンがまだ続いているかどうかです。
 	// 続いている間は総量が確定しないので、残り時間は下限にしかなりません。
 	scanning atomic.Bool
 	// finished は転送が終わったかどうかです。
 	finished atomic.Bool
 
-	// 全体のやり直し（--retry-pass）では走査が数え直しになるので、
-	// 前回までのぶんを控えておいて足します。控えないと、
-	// 2回目の走査が始まった瞬間に総量が縮んで表示が飛びます。
+	// 全体のやり直し（--retry-pass）ではスキャンが数え直しになるので、
+	// 前回までのぶんを記録しておいて足します。記録しないと、
+	// 2回目のスキャンが始まった瞬間に総量が縮んで表示が飛びます。
 	baseDirs  atomic.Int64
 	baseFiles atomic.Int64
 	baseBytes atomic.Int64
@@ -45,7 +45,7 @@ type stats struct {
 	failedFiles atomic.Int64
 
 	// 転送を経ずに片付いたぶんです。失敗して読めなかった残りや、
-	// --dry-run のように実際には運ばないぶんがここに入ります。
+	// --dry-run のように実際には転送しないぶんがここに入ります。
 	// これを足しておかないと、バーが最後まで届きません。
 	settledBytes atomic.Int64
 }
@@ -55,7 +55,7 @@ func newStats() *stats {
 	return &stats{started: time.Now()}
 }
 
-// beginScan は走査の開始を記録します。
+// beginScan はスキャンの開始を記録します。
 //
 // やり直しでもう一度呼ばれた場合は、そこまでの数を土台にして数え直します。
 func (s *stats) beginScan() {
@@ -66,14 +66,14 @@ func (s *stats) beginScan() {
 	s.finished.Store(false)
 }
 
-// scanProgress は走査の途中経過を記録します。
+// scanProgress はスキャンの途中経過を記録します。
 func (s *stats) scanProgress(dirs, files, bytes int64) {
 	s.scanDirs.Store(s.baseDirs.Load() + dirs)
 	s.scanFiles.Store(s.baseFiles.Load() + files)
 	s.scanBytes.Store(s.baseBytes.Load() + bytes)
 }
 
-// endScan は走査の終わりを記録します。
+// endScan はスキャンの終わりを記録します。
 func (s *stats) endScan(dirs, files, bytes int64) {
 	s.scanProgress(dirs, files, bytes)
 	s.scanning.Store(false)
@@ -99,7 +99,7 @@ func (s *stats) dealtBytes() int64 {
 //
 // 転送の要否は見つけた順にその場で判断するので、見つけたのに
 // 片付いていないぶんは、これから転送するものとみなせます。
-// 走査が終わっていればこの値は確定し、途中なら下限になります。
+// スキャンが終わっていればこの値は確定し、途中なら下限になります。
 func (s *stats) remainingBytes() int64 {
 	return max(0, s.scanBytes.Load()-s.dealtBytes())
 }
@@ -115,7 +115,7 @@ func (s *stats) remainingFiles() int64 {
 // 残りは「これから転送する量」だけを見ます。転送しないと判断したぶんは
 // 時間がかからないので、残りに含めると見積もりが何倍にも膨らみます。
 //
-// 速さは経過時間で割った実効値です。走査の待ちや要否の判断にかかった
+// 速さは経過時間で割った実効値です。スキャンの待ちや要否の判断にかかった
 // 時間も分母に入るので、それらが同じ調子で続くぶんも見積もりに入ります。
 //
 // 小さなファイルが大量にある場合、時間を決めるのは量ではなく件数です。
@@ -150,7 +150,7 @@ func (s *stats) eta() (time.Duration, bool) {
 
 // etaText は残り時間の表示です。
 //
-// 走査が終わるまで総量は確定しないので、そこまでの見積もりは下限にすぎません。
+// スキャンが終わるまで総量は確定しないので、そこまでの見積もりは下限にすぎません。
 // 数字だけを出すと確定した値に見えるので、末尾に + を付けて区別します。
 func (s *stats) etaText() string {
 	if s.finished.Load() {

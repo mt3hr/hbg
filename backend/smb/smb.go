@@ -22,7 +22,7 @@ import (
 // Type はこのバックエンドの種別名です。
 const Type = "smb"
 
-// partSuffix は書き込み中のファイルに付ける印です。
+// partSuffix は書き込み中のファイルに付ける末尾の文字列です。
 const partSuffix = ".hbgpart"
 
 // dirPerm と filePerm は作るときの権限です。
@@ -88,7 +88,7 @@ func (s *Storage) Close() error {
 	return err
 }
 
-// with は取り消しの合図を伝えたファイル操作を返します。
+// with は取り消しの通知を伝えたファイル操作を返します。
 func (s *Storage) with(ctx context.Context) fileSystem {
 	return s.fs.WithContext(ctx)
 }
@@ -109,7 +109,7 @@ func (s *Storage) full(p string) string {
 //
 // 共有の中では "/" を区切りとして扱います。"\" は Windows の
 // ファイル名に使えない文字なので、ここでは区切りに読み替えます。
-// SMB を使う相手は Windows の作法に従うためです。
+// SMB を使う相手は Windows のルールに従うためです。
 func cleanPath(p string) string {
 	p = strings.ReplaceAll(p, "\\", "/")
 	if p == "" {
@@ -213,7 +213,7 @@ func (s *Storage) OpenRange(ctx context.Context, p string, offset, length int64)
 	return &ctxReadCloser{ctx: ctx, rc: readCloser{Reader: r, Closer: f}}, nil
 }
 
-// readCloser は読み手と閉じ手を組み合わせます。
+// readCloser はReader と Closer を組み合わせます。
 type readCloser struct {
 	io.Reader
 	io.Closer
@@ -322,7 +322,7 @@ func (c *ctxReader) Read(p []byte) (int, error) {
 
 // replace は一時ファイルを本来の場所へ移します。
 //
-// SMB の改名は、置き換え先があると失敗します。先にどけるので、
+// SMB の名前の変更は、置き換え先があると失敗します。先に削除するので、
 // ごく短い間ですが置き換え先が存在しない時間ができます。
 func (s *Storage) replace(fs fileSystem, tmp, dst string) error {
 	if err := fs.Rename(tmp, dst); err == nil {
@@ -442,7 +442,7 @@ func removeAll(ctx context.Context, fs fileSystem, target string) error {
 	return fs.Remove(target)
 }
 
-// Move は共有の中でファイルを移動・改名します。
+// Move は共有の中でファイルの移動・名前の変更をします。
 func (s *Storage) Move(ctx context.Context, srcPath, dstPath string) error {
 	if err := ctx.Err(); err != nil {
 		return s.wrapErr("move", srcPath, err)

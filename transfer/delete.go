@@ -21,11 +21,11 @@ import (
 //
 //   - 深いものから消す。ディレクトリは中身が無くならないと消せない。
 //
-//   - コピー元にないディレクトリは、中をたどって1件ずつ控える。
+//   - コピー元にないディレクトリは、中をたどって1件ずつ記録する。
 //     まるごと消すほうが要求は少ないが、それだと絞り込みで守った
-//     はずのものまで巻き込む。
+//     はずのものまで消してしまう。
 
-// partSuffix は書き込み中のファイルに付く印です。
+// partSuffix は書き込み中のファイルに付く末尾の文字列です。
 // 各ストレージが同じものを使っています。
 const partSuffix = ".hbgpart"
 
@@ -40,9 +40,9 @@ type extraneous struct {
 	size  int64
 }
 
-// collectExtraneous は、コピー元にないものを控えます。
+// collectExtraneous は、コピー元にないものを記録します。
 //
-// 走査の途中で呼ばれます。実際に消すのは、転送がすべて終わってからです。
+// スキャンの途中で呼ばれます。実際に消すのは、転送がすべて終わってからです。
 func (e *engine) collectExtraneous(
 	ctx context.Context,
 	dstEntries []storage.FileInfo,
@@ -73,7 +73,7 @@ func (e *engine) collectExtraneous(
 		}
 
 		if entry.IsDir {
-			// 中をたどってから、このディレクトリ自身を控える。
+			// 中をたどってから、このディレクトリ自身を記録する。
 			if err := e.collectDirContents(ctx, entry.Path, rel); err != nil {
 				return err
 			}
@@ -83,7 +83,7 @@ func (e *engine) collectExtraneous(
 	return nil
 }
 
-// collectDirContents はコピー元にないディレクトリの中を控えます。
+// collectDirContents はコピー元にないディレクトリの中を記録します。
 func (e *engine) collectDirContents(ctx context.Context, dir, relDir string) error {
 	entries, err := storage.ListAll(ctx, e.opts.Dst, dir)
 	if err != nil {
@@ -96,7 +96,7 @@ func (e *engine) collectDirContents(ctx context.Context, dir, relDir string) err
 	for _, entry := range entries {
 		rel := joinRel(relDir, entry.Name)
 		if e.stalePart(entry) {
-			// 残骸は絞り込みに関わらず片付ける。理由は stalePart を参照。
+			// 残った一時ファイルは絞り込みに関わらず片付ける。理由は stalePart を参照。
 			e.addExtraneous(entry, rel)
 			continue
 		}
@@ -116,7 +116,7 @@ func (e *engine) collectDirContents(ctx context.Context, dir, relDir string) err
 // stalePart は、置き去りにされた書き込み中ファイルかどうかを返します。
 //
 // 書き込み中の一時ファイルは、ふつうは転送の側が片付けます。しかし
-// 強制終了や電源断で hbg が死ぬと、片付けられないまま転送先に残ります。
+// 強制終了や電源断で hbg が途中で終了すると、片付けられないまま転送先に残ります。
 // sync --delete でも一律に対象外としていたため、一度残ると永久に残り、
 // robocopy /MIR から乗り換えると転送先が少しずつ汚れていきます。
 //
@@ -130,7 +130,7 @@ func (e *engine) collectDirContents(ctx context.Context, dir, relDir string) err
 //
 // 絞り込みは通しません。これは hbg 自身が作ったものであって
 // 利用者のデータではないので、「転送していないものは消さない」という
-// 決まりが当てはまりません。--include で絞ったときに残骸だけが
+// 決まりが当てはまりません。--include で絞ったときに一時ファイルだけが
 // 片付けられないのは筋が通りません。
 func (e *engine) stalePart(entry storage.FileInfo) bool {
 	if entry.IsDir || !strings.HasSuffix(entry.Name, partSuffix) {
@@ -139,7 +139,7 @@ func (e *engine) stalePart(entry storage.FileInfo) bool {
 	return entry.ModTime.Before(e.startedAt)
 }
 
-// addExtraneous は1件を控えます。
+// addExtraneous は1件を記録します。
 func (e *engine) addExtraneous(entry storage.FileInfo, rel string) {
 	e.extraMu.Lock()
 	defer e.extraMu.Unlock()
@@ -173,7 +173,7 @@ func joinRel(dir, name string) string {
 	return dir + "/" + name
 }
 
-// deleteExtraneous は控えておいたものを消します。
+// deleteExtraneous は記録しておいたものを消します。
 //
 // 転送に失敗があった場合は何もしません。
 func (e *engine) deleteExtraneous(ctx context.Context) {

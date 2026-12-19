@@ -15,20 +15,20 @@ import (
 	"google.golang.org/api/googleapi"
 )
 
-// 適合性テストを偽サーバーに対して実行します。
+// 適合性テストをモックサーバーに対して実行します。
 func TestConformance(t *testing.T) {
 	storagetest.Run(t, storagetest.Harness{
 		NewStorage: func(t *testing.T) (storage.Storage, string) {
 			f := newFakeDrive()
 			s := f.start(t)
 
-			root := "/試験"
+			root := "/テスト"
 			if err := s.Mkdir(context.Background(), root); err != nil {
-				t.Fatalf("試験用のディレクトリを作れません: %v", err)
+				t.Fatalf("テスト用のディレクトリを作れません: %v", err)
 			}
 			return s, root
 		},
-		// 偽サーバーは1ページ3件なので、件数を増やすとやりとりが増える。
+		// モックサーバーは1ページ3件なので、件数を増やすとやりとりが増える。
 		// ページ分割の確認としては十分な数にする。
 		LargeDirCount: 120,
 	})
@@ -70,8 +70,8 @@ func readAll(t *testing.T, ctx context.Context, s *Storage, p string) string {
 //
 // 以前は nextPageToken を Fields に指定しながらたどっておらず、
 // 子が1000件を超えるフォルダでは超過分がエラーも警告もなく
-// 欠落していました。同期の道具としては「コピーされないファイルが
-// 静かに出る」ということになります。
+// 欠落していました。同期のツールとしては「コピーされないファイルが
+// 気づかないうちに出る」ということになります。
 func TestListFollowsPages(t *testing.T) {
 	ctx, f, s := newTestStorage(t)
 
@@ -97,9 +97,9 @@ func TestListFollowsPages(t *testing.T) {
 	}
 }
 
-// 存在しない途中の段があったら、その場で失敗することを確かめます。
+// 存在しない途中の階層があったら、その場で失敗することを確かめます。
 //
-// 以前は見つからない段を黙って読み飛ばし、ひとつ上の階層の中身を
+// 以前は見つからない階層をエラーを出さずに読み飛ばし、ひとつ上の階層の中身を
 // そのまま結果として返していました。存在しない場所を指定したのに
 // エラーにならないため、別のディレクトリを対象にコピーや削除を
 // 行ってしまう恐れがあります。
@@ -132,7 +132,7 @@ func TestResolveRejectsFileAsDirectory(t *testing.T) {
 	}
 }
 
-// 引用符を含む名前でも、検索式が壊れないことを確かめます。
+// 引用符を含む名前でも、検索式が崩れないことを確かめます。
 func TestQuotedNames(t *testing.T) {
 	ctx, _, s := newTestStorage(t)
 
@@ -208,7 +208,7 @@ func TestNativeFilesAreNotSilentlyEmpty(t *testing.T) {
 func TestNativeFilesSkip(t *testing.T) {
 	f := newFakeDrive()
 	srv := f.start(t)
-	s, err := newWithService(Config{Name: "skip版", NativeFiles: nativeSkip}, srv.srv)
+	s, err := newWithService(Config{Name: "skip用", NativeFiles: nativeSkip}, srv.srv)
 	if err != nil {
 		t.Fatalf("newWithService: %v", err)
 	}
@@ -241,7 +241,7 @@ func TestNativeFilesSkip(t *testing.T) {
 	}
 }
 
-// 削除が既定でゴミ箱に入ることを確かめます。
+// 削除がデフォルトでゴミ箱に入ることを確かめます。
 //
 // 以前は完全削除だったため、誤って消したものを取り戻す手立てが
 // ありませんでした。
@@ -274,7 +274,7 @@ func TestRemoveWithoutTrash(t *testing.T) {
 	base := f.start(t)
 
 	no := false
-	s, err := newWithService(Config{Name: "完全削除版", UseTrash: &no}, base.srv)
+	s, err := newWithService(Config{Name: "完全削除用", UseTrash: &no}, base.srv)
 	if err != nil {
 		t.Fatalf("newWithService: %v", err)
 	}
@@ -411,7 +411,7 @@ func TestHash(t *testing.T) {
 		}
 	}
 
-	// 扱えないハッシュは黙って別のもので代用しないこと。
+	// 扱えないハッシュは警告なしに別のもので代用しないこと。
 	if _, err := s.Hash(ctx, "/ハッシュ.txt", storage.DropboxContent); !errors.Is(err, storage.ErrUnsupported) {
 		t.Errorf("dropbox 形式の要求 = %v, want ErrUnsupported", err)
 	}
@@ -429,18 +429,18 @@ func TestServerSideCopyAndMove(t *testing.T) {
 		t.Errorf("複製の内容 = %q", got)
 	}
 
-	if err := s.Move(ctx, "/複製.txt", "/入れ物/移動先.txt"); err != nil {
+	if err := s.Move(ctx, "/複製.txt", "/フォルダ/移動先.txt"); err != nil {
 		t.Fatalf("Move: %v", err)
 	}
 	if _, err := s.Stat(ctx, "/複製.txt"); !storage.IsNotFound(err) {
 		t.Error("移動なのに元が残っている")
 	}
-	if got := readAll(t, ctx, s, "/入れ物/移動先.txt"); got != "なかみ" {
+	if got := readAll(t, ctx, s, "/フォルダ/移動先.txt"); got != "なかみ" {
 		t.Errorf("移動先の内容 = %q", got)
 	}
 }
 
-// 消したあとに同じ名前で作り直しても、古いIDを掴まないことを確かめます。
+// 消したあとに同じ名前で作り直しても、古いIDを保持しないことを確かめます。
 func TestResolverForgetsRemovedDirs(t *testing.T) {
 	ctx, _, s := newTestStorage(t)
 
@@ -451,7 +451,7 @@ func TestResolverForgetsRemovedDirs(t *testing.T) {
 
 	put(t, ctx, s, "/入れ替え/中身.txt", "あたらしい")
 	if got := readAll(t, ctx, s, "/入れ替え/中身.txt"); got != "あたらしい" {
-		t.Errorf("内容 = %q, want あたらしい（古いIDを掴んでいる）", got)
+		t.Errorf("内容 = %q, want あたらしい（古いIDを保持している）", got)
 	}
 }
 
@@ -465,7 +465,7 @@ func TestClassifyStatus(t *testing.T) {
 		{404, "notFound", storage.ClassPermanent},
 		{401, "authError", storage.ClassAuth},
 		{429, "", storage.ClassRateLimit},
-		// 403 は権限と流量制限の両方に使われる。reason で分ける。
+		// 403 は権限とリクエスト数制限の両方に使われる。reason で分ける。
 		{403, "userRateLimitExceeded", storage.ClassRateLimit},
 		{403, "rateLimitExceeded", storage.ClassRateLimit},
 		{403, "storageQuotaExceeded", storage.ClassPermanent},
@@ -504,7 +504,7 @@ func TestCleanPath(t *testing.T) {
 		"/a//b":     "/a/b",
 		"/a/./b":    "/a/b",
 		"/a/b/../c": "/a/c",
-		// 逆斜線は区切りではなく、名前の一部として扱う。
+		// バックスラッシュは区切りではなく、名前の一部として扱う。
 		"\\a\\b":    "/\\a\\b",
 		"/日本語/ファイル": "/日本語/ファイル",
 	}
@@ -614,7 +614,7 @@ func TestRejectsUnknownNativeFilesSetting(t *testing.T) {
 
 	_, err := newWithService(Config{Name: "誤設定", NativeFiles: "ignore"}, base.srv)
 	if err == nil {
-		t.Fatal("知らない指定なのに通ってしまった")
+		t.Fatal("未対応の指定なのに通ってしまった")
 	}
 	if !strings.Contains(err.Error(), "native_files") {
 		t.Errorf("どの設定が悪いのか分からない: %v", err)

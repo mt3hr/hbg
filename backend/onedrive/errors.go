@@ -13,7 +13,7 @@ import (
 	"github.com/mt3hr/hbg/storage"
 )
 
-// Graph の失敗は HTTP の状態コードと code の2段で表されます。
+// Graph の失敗は HTTP の状態コードと code の2つで表されます。
 //
 //	401 → 認証が通っていない
 //	403 → 権限がない、または容量が足りない（code で見分ける）
@@ -47,16 +47,16 @@ func (s *Storage) wrapErr(op, path string, err error) error {
 	}
 }
 
-// verdict は失敗の見立てです。
+// verdict は失敗の判定結果です。
 type verdict struct {
-	// sentinel は対応する番兵エラーです。該当するものがなければ nil です。
+	// sentinel は対応する判定用のエラーです。該当するものがなければ nil です。
 	sentinel error
 	class    storage.Class
 	// retryAfter はサーバーから指示された待ち時間です。
 	retryAfter time.Duration
 }
 
-// classify はエラーの見立てを求めます。
+// classify はエラーの判定結果を求めます。
 func classify(err error) verdict {
 	switch {
 	case errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded):

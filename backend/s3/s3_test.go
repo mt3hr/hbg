@@ -15,16 +15,16 @@ import (
 	"github.com/mt3hr/hbg/storage/storagetest"
 )
 
-// 適合性テストを偽サーバーに対して実行します。
+// 適合性テストをモックサーバーに対して実行します。
 func TestConformance(t *testing.T) {
 	storagetest.Run(t, storagetest.Harness{
 		NewStorage: func(t *testing.T) (storage.Storage, string) {
 			f := newFakeS3()
 			s := f.start(t)
 
-			root := "/試験"
+			root := "/テスト"
 			if err := s.Mkdir(context.Background(), root); err != nil {
-				t.Fatalf("試験用のディレクトリを作れません: %v", err)
+				t.Fatalf("テスト用のディレクトリを作れません: %v", err)
 			}
 			return s, root
 		},
@@ -67,7 +67,7 @@ func readAll(t *testing.T, ctx context.Context, s *Storage, p string) string {
 // 名前の中の "/" が階層として見えることを確かめます。
 //
 // オブジェクトストレージにディレクトリはありません。
-// 区切り文字を指定して問い合わせることで、同じ接頭辞を持つものが
+// 区切り文字を指定して問い合わせることで、同じプレフィックスを持つものが
 // ひとまとめになって返ってくるのを、ディレクトリとして見せています。
 func TestDirectoriesAreVirtual(t *testing.T) {
 	ctx, f, s := newTestStorage(t)
@@ -77,7 +77,7 @@ func TestDirectoriesAreVirtual(t *testing.T) {
 	put(t, ctx, s, "/写真/2023/c.jpg", "C")
 	put(t, ctx, s, "/直下.txt", "D")
 
-	// 印を書いていないので、入っているのは4件だけ。
+	// マーカーを書いていないので、入っているのは4件だけ。
 	if got := f.objectCount(); got != 4 {
 		t.Errorf("入っている件数 = %d, want 4", got)
 	}
@@ -185,7 +185,7 @@ func TestListMetadataNone(t *testing.T) {
 
 // 更新時刻の書式が rclone と同じであることを確かめます。
 //
-// 同じ入れ物を両方の道具から使えるようにするためです。
+// 同じバケットを両方のツールから使えるようにするためです。
 func TestModTimeFormat(t *testing.T) {
 	tests := []struct {
 		t    time.Time
@@ -210,7 +210,7 @@ func TestModTimeFormat(t *testing.T) {
 		}
 	}
 
-	// 桁の足りない書式も読めること。他の道具が書いたものに備える。
+	// 桁の足りない書式も読めること。他のツールが書いたものに備える。
 	if got, ok := metaModTime(map[string]string{mtimeMeta: "1700000000.5"}); !ok ||
 		!got.Equal(time.Unix(1700000000, 500000000).UTC()) {
 		t.Errorf("桁の少ない書式 = %v, %v", got, ok)
@@ -237,10 +237,10 @@ func TestMultipartUpload(t *testing.T) {
 	}
 }
 
-// 分割して送ったものでも、元の MD5 が分かれば照合に使えることを確かめます。
+// 分割して送ったものでも、元の MD5 が分かれば比較に使えることを確かめます。
 //
 // 分割送信の ETag は MD5 ではありません。転送元で分かっている場合に
-// 控えておかないと、内容の比較ができなくなります。
+// 記録しておかないと、内容の比較ができなくなります。
 func TestMD5OfMultipartObject(t *testing.T) {
 	ctx, _, s := newTestStorage(t, func(c *Config) { c.UploadPartSizeMiB = 5 })
 
@@ -248,14 +248,14 @@ func TestMD5OfMultipartObject(t *testing.T) {
 	sum := md5.Sum([]byte(content))
 	want := hex.EncodeToString(sum[:])
 
-	if _, err := s.Put(ctx, "/控えあり.bin", strings.NewReader(content), storage.ObjectMeta{
+	if _, err := s.Put(ctx, "/MD5あり.bin", strings.NewReader(content), storage.ObjectMeta{
 		Size:   int64(len(content)),
 		Hashes: map[storage.HashType]string{storage.MD5: want},
 	}); err != nil {
 		t.Fatalf("Put: %v", err)
 	}
 
-	got, err := s.Hash(ctx, "/控えあり.bin", storage.MD5)
+	got, err := s.Hash(ctx, "/MD5あり.bin", storage.MD5)
 	if err != nil {
 		t.Fatalf("Hash: %v", err)
 	}
@@ -263,14 +263,14 @@ func TestMD5OfMultipartObject(t *testing.T) {
 		t.Errorf("Hash = %s, want %s", got, want)
 	}
 
-	// 控えがない場合は、できないとはっきり伝えること。
-	// 黙って ETag を MD5 として使うと、常に食い違うことになる。
-	if _, err := s.Put(ctx, "/控えなし.bin", strings.NewReader(content), storage.ObjectMeta{
+	// 記録がない場合は、できないとはっきり伝えること。
+	// 知らせずに ETag を MD5 として使うと、常に食い違うことになる。
+	if _, err := s.Put(ctx, "/MD5なし.bin", strings.NewReader(content), storage.ObjectMeta{
 		Size: int64(len(content)),
 	}); err != nil {
 		t.Fatalf("Put: %v", err)
 	}
-	if _, err := s.Hash(ctx, "/控えなし.bin", storage.MD5); !errors.Is(err, storage.ErrUnsupported) {
+	if _, err := s.Hash(ctx, "/MD5なし.bin", storage.MD5); !errors.Is(err, storage.ErrUnsupported) {
 		t.Errorf("Hash = %v, want ErrUnsupported", err)
 	}
 }
@@ -413,10 +413,10 @@ func TestValidate(t *testing.T) {
 		cfg  Config
 		want string
 	}{
-		{"入れ物がない", Config{}, "bucket"},
-		{"知らない提供元", Config{Bucket: "b", Provider: "どこか"}, "provider"},
-		{"知らない一覧の指定", Config{Bucket: "b", ListMetadata: "ときどき"}, "list_metadata"},
-		{"r2 に接続先も口座IDもない", Config{Bucket: "b", Provider: ProviderR2}, "account_id"},
+		{"バケットがない", Config{}, "bucket"},
+		{"未対応の提供元", Config{Bucket: "b", Provider: "どこか"}, "provider"},
+		{"未対応の一覧の指定", Config{Bucket: "b", ListMetadata: "ときどき"}, "list_metadata"},
+		{"r2 に接続先もアカウントIDもない", Config{Bucket: "b", Provider: ProviderR2}, "account_id"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -455,7 +455,7 @@ func TestCleanPathAndKey(t *testing.T) {
 		"/a/b.txt": "a/b.txt",
 		"a/b.txt":  "a/b.txt",
 		"/a//b":    "a/b",
-		// 逆斜線は区切りではなく、名前の一部として扱う。
+		// バックスラッシュは区切りではなく、名前の一部として扱う。
 		"/a\\b": "a\\b",
 	}
 	for in, want := range keys {

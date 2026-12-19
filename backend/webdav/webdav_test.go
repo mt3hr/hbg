@@ -17,20 +17,20 @@ import (
 	"github.com/mt3hr/hbg/storage/storagetest"
 )
 
-// 適合性テストを試験用の WebDAV サーバーに対して実行します。
+// 適合性テストをテスト用の WebDAV サーバーに対して実行します。
 func TestConformance(t *testing.T) {
 	storagetest.Run(t, storagetest.Harness{
 		NewStorage: func(t *testing.T) (storage.Storage, string) {
 			_, _, s := newTestStorage(t, func(c *Config) { c.Preset = PresetNextcloud })
 
-			root := "/試験"
+			root := "/テスト"
 			if err := s.Mkdir(context.Background(), root); err != nil {
-				t.Fatalf("試験用のディレクトリを作れません: %v", err)
+				t.Fatalf("テスト用のディレクトリを作れません: %v", err)
 			}
 			return s, root
 		},
-		// 試験用のサーバーは中身をこの計算機のファイルシステムに置くので、
-		// Windows では名前の中の逆斜線が区切りとして解釈されてしまいます。
+		// テスト用のサーバーは中身をこの PC のファイルシステムに置くので、
+		// Windows では名前の中のバックスラッシュが区切りとして解釈されてしまいます。
 		// 実物の WebDAV サーバーでは名前の一部として扱われます。
 		IllegalNameChars: windowsOnlyIllegalChars(),
 		LargeDirCount:    60,
@@ -199,13 +199,13 @@ func TestDoesNotFollowRedirectsForWrites(t *testing.T) {
 func TestDirectoryIsRememberedBetweenWrites(t *testing.T) {
 	ctx, f, s := newTestStorage(t)
 
-	if err := s.Mkdir(ctx, "/入れ物"); err != nil {
+	if err := s.Mkdir(ctx, "/フォルダ"); err != nil {
 		t.Fatalf("Mkdir: %v", err)
 	}
 	before := f.callCount("MKCOL")
 
 	for i := range 5 {
-		put(t, ctx, s, fmt.Sprintf("/入れ物/%d.txt", i), "x")
+		put(t, ctx, s, fmt.Sprintf("/フォルダ/%d.txt", i), "x")
 	}
 
 	if got := f.callCount("MKCOL") - before; got != 0 {
@@ -261,25 +261,25 @@ func TestServerSideCopyAndMove(t *testing.T) {
 	ctx, _, s := newTestStorage(t)
 	put(t, ctx, s, "/元.txt", "なかみ")
 
-	if _, err := s.ServerSideCopy(ctx, "/元.txt", "/入れ物/複製.txt"); err != nil {
+	if _, err := s.ServerSideCopy(ctx, "/元.txt", "/フォルダ/複製.txt"); err != nil {
 		t.Fatalf("ServerSideCopy: %v", err)
 	}
-	if got := readAll(t, ctx, s, "/入れ物/複製.txt"); got != "なかみ" {
+	if got := readAll(t, ctx, s, "/フォルダ/複製.txt"); got != "なかみ" {
 		t.Errorf("複製の内容 = %q", got)
 	}
 	if got := readAll(t, ctx, s, "/元.txt"); got != "なかみ" {
 		t.Error("コピーなのに元が消えている")
 	}
 
-	if err := s.Move(ctx, "/入れ物/複製.txt", "/移動先.txt"); err != nil {
+	if err := s.Move(ctx, "/フォルダ/複製.txt", "/移動先.txt"); err != nil {
 		t.Fatalf("Move: %v", err)
 	}
-	if _, err := s.Stat(ctx, "/入れ物/複製.txt"); !storage.IsNotFound(err) {
+	if _, err := s.Stat(ctx, "/フォルダ/複製.txt"); !storage.IsNotFound(err) {
 		t.Error("移動なのに元が残っている")
 	}
 }
 
-// 合言葉が違えば断られることを確かめます。
+// パスワードが違えば断られることを確かめます。
 func TestAuthFailure(t *testing.T) {
 	f := newFakeWebDAV(t.TempDir())
 	s := f.start(t, func(c *Config) { c.Password = "ちがう" })
@@ -328,7 +328,7 @@ func TestClassifyStatus(t *testing.T) {
 	for _, tt := range tests {
 		got := classifyStatus(tt.status)
 		if !errors.Is(got.sentinel, tt.sentinel) {
-			t.Errorf("classifyStatus(%d) の番兵 = %v, want %v", tt.status, got.sentinel, tt.sentinel)
+			t.Errorf("classifyStatus(%d) の判定用のエラー = %v, want %v", tt.status, got.sentinel, tt.sentinel)
 		}
 		if got.class != tt.class {
 			t.Errorf("classifyStatus(%d) の種類 = %v, want %v", tt.status, got.class, tt.class)
@@ -343,9 +343,9 @@ func TestValidate(t *testing.T) {
 		cfg  Config
 		want string
 	}{
-		{"入口がない", Config{}, "url"},
-		{"入口の書き方が違う", Config{URL: "例.invalid/dav"}, "http://"},
-		{"知らない相手の種類", Config{URL: "https://例.invalid", Preset: "どこか"}, "preset"},
+		{"接続先がない", Config{}, "url"},
+		{"接続先の書き方が違う", Config{URL: "例.invalid/dav"}, "http://"},
+		{"未対応の相手の種類", Config{URL: "https://例.invalid", Preset: "どこか"}, "preset"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -367,7 +367,7 @@ func TestCleanPath(t *testing.T) {
 		"a/b":       "/a/b",
 		"/a//b":     "/a/b",
 		"/a/b/../c": "/a/c",
-		// 逆斜線は区切りではなく、名前の一部として扱う。
+		// バックスラッシュは区切りではなく、名前の一部として扱う。
 		"/a\\b": "/a\\b",
 	}
 	for in, want := range tests {

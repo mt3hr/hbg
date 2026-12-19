@@ -9,7 +9,7 @@ hbg/
 │   └── storagetest/      適合性スイート
 ├── backend/              ストレージごとの実装
 │   ├── local/            ローカルファイルシステム
-│   ├── memory/           試験用のインメモリ
+│   ├── memory/           テスト用のインメモリ
 │   ├── dropbox/          Dropbox
 │   ├── googledrive/      Google Drive
 │   ├── onedrive/         OneDrive
@@ -75,13 +75,13 @@ graph TD
 | --- | --- |
 | `storage.go` | `Storage` インターフェースと `Features` |
 | `optional.go` | できたりできなかったりする能力のインターフェース |
-| `errors.go` | 番兵エラーと `Class`、`OpError` |
+| `errors.go` | 判定用のエラーと `Class`、`OpError` |
 | `helpers.go` | `Copy`・`Move`・`PurgeAll` など、型アサーションを閉じ込めたもの |
 | `hash.go` | ハッシュの種類と、Dropbox 独自ハッシュの実装 |
 
 ### `storage/storagetest`
 
-適合性スイート。20の試験群があります。
+適合性スイート。20のテスト群があります。
 新しいバックエンドはこれを通すのが受け入れの条件です。
 
 ### `backend/*`
@@ -94,8 +94,8 @@ graph TD
 | `client.go` | 接続と設定 |
 | `errors.go` | 失敗の分類 |
 | `register.go` | 種別の登録と、設定ファイルの雛形 |
-| `fake_test.go` | 試験用のサーバー |
-| `<名前>_test.go` | 適合性スイートと、個別の試験 |
+| `fake_test.go` | テスト用のサーバー |
+| `<名前>_test.go` | 適合性スイートと、個別のテスト |
 
 `backend/registry.go` が種別の一覧を、`backend/resolver.go` が
 名前からの解決を受け持ちます。
@@ -105,14 +105,14 @@ graph TD
 | ファイル | 内容 |
 | --- | --- |
 | `transfer.go` | `Options`・`Result`・`Run`・engine |
-| `walk.go` | 走査。転送しながら次を探す |
+| `walk.go` | スキャン。転送しながら次を探す |
 | `worker.go` | 1ファイルの転送 |
 | `compare.go` | 転送するかどうかの判断 |
 | `filter.go` | 絞り込み |
 | `delete.go` | 同期での削除 |
 | `retry.go` | ファイル単位の再試行 |
 | `pass.go` | 実行全体のやり直し |
-| `limits.go` | 流量と帯域の制限 |
+| `limits.go` | リクエスト数と帯域の制限 |
 
 ### `progress`
 
@@ -132,7 +132,7 @@ graph TD
 
 | ファイル | 内容 |
 | --- | --- |
-| `cmd.go` | 根のコマンド、終了コード、バックエンドの読み込み |
+| `cmd.go` | ルートコマンド、終了コード、バックエンドの読み込み |
 | `copy.go` | copy と sync の本体 |
 | `sync.go` / `move.go` / `check.go` / `list.go` / `remove.go` | 各コマンド |
 | `storages.go` | 設定からストレージの一覧を組み立てる |
@@ -146,7 +146,7 @@ graph TD
 
 - 種別名は小文字（`googledrive`、`onedrive`）
 - 設定ファイルの項目は snake_case（`app_key`、`strict_host_key_checking`）
-- 書きかけの印は `.hbgpart`（どのバックエンドでも同じ）
+- 書きかけのファイルの末尾は `.hbgpart`（どのバックエンドでも同じ）
 - コメントは日本語。**何をしているか**ではなく**なぜそうしたか**を書く
 
 ---

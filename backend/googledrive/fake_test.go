@@ -25,16 +25,16 @@ import (
 	"google.golang.org/api/option"
 )
 
-// 偽の Google Drive サーバーです。
+// Google Drive のモックサーバーです。
 //
 // 認証情報なしで、ページ分割・パスの解決・分割送信・エラーの分類までを
-// 試験できるようにするためのものです。Drive のクライアントは
+// テストできるようにするためのものです。Drive のクライアントは
 // option.WithEndpoint で到達先を差し替えられます。
 //
-// Drive はパスではなくIDの網なので、この偽サーバーもIDで持ちます。
+// Drive はパスではなくIDのつながりで管理されるので、このモックサーバーもIDで持ちます。
 // 「同じ名前のものが2つ作れてしまう」という実物の性質も再現します。
 
-// fakeFile は偽サーバー上の1件です。
+// fakeFile はモックサーバー上の1件です。
 type fakeFile struct {
 	id       string
 	name     string
@@ -88,7 +88,7 @@ func newFakeDrive() *fakeDrive {
 	}
 }
 
-// start は偽サーバーを立ち上げ、そこへ向いたストレージを返します。
+// start はモックサーバーを立ち上げ、そこへ向いたストレージを返します。
 func (f *fakeDrive) start(t *testing.T) *Storage {
 	t.Helper()
 
@@ -100,10 +100,10 @@ func (f *fakeDrive) start(t *testing.T) *Storage {
 		option.WithEndpoint(srv.URL+"/"),
 		option.WithoutAuthentication())
 	if err != nil {
-		t.Fatalf("偽サーバーへ向けたクライアントを作れません: %v", err)
+		t.Fatalf("モックサーバーへ向けたクライアントを作れません: %v", err)
 	}
 
-	s, err := newWithService(Config{Name: "偽drive"}, svc)
+	s, err := newWithService(Config{Name: "テスト用drive"}, svc)
 	if err != nil {
 		t.Fatalf("ストレージを作れません: %v", err)
 	}
@@ -162,7 +162,7 @@ func (f *fakeDrive) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case filesIDRe.MatchString(p):
 		f.fileByID(w, r, filesIDRe.FindStringSubmatch(p)[1])
 	default:
-		writeError(w, http.StatusNotFound, "notFound", "知らない経路です: "+r.Method+" "+p)
+		writeError(w, http.StatusNotFound, "notFound", "未対応の URLです: "+r.Method+" "+p)
 	}
 }
 
@@ -206,7 +206,7 @@ func writeError(w http.ResponseWriter, status int, reason, message string) {
 	})
 }
 
-// --- 蓄えの操作 ---
+// --- 保存データの操作 ---
 
 func (f *fakeDrive) nextID(prefix string) string {
 	f.seq++
@@ -236,7 +236,7 @@ func (f *fakeDrive) toDriveFile(e *fakeFile) *drive.File {
 
 // --- 一覧 ---
 
-// queryRe は偽サーバーが解釈する検索式です。
+// queryRe はモックサーバーが解釈する検索式です。
 // 実物のような一般の検索式ではなく、hbg が組み立てる形だけを受け付けます。
 var (
 	parentRe = regexp.MustCompile(`'((?:[^'\\]|\\.)*)' in parents`)
@@ -253,7 +253,7 @@ func (f *fakeDrive) list(w http.ResponseWriter, r *http.Request) {
 	if token := q.Get("pageToken"); token != "" {
 		rest, ok := f.tokens[token]
 		if !ok {
-			writeError(w, http.StatusBadRequest, "invalidPageToken", "続きの札が無効です")
+			writeError(w, http.StatusBadRequest, "invalidPageToken", "ページトークンが無効です")
 			return
 		}
 		delete(f.tokens, token)

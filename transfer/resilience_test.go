@@ -10,7 +10,7 @@ import (
 	"github.com/mt3hr/hbg/transfer"
 )
 
-// ミラーとして使うときに効いてくる、失敗の抱え方をここで固定します。
+// ミラーとして使うときに大事になる、失敗の扱い方をここで固定します。
 // robocopy /MIR から乗り換えられるかどうかがこの3つで決まります。
 
 // 置き去りにされた書き込み中ファイルが片付くことを確かめます。
@@ -40,7 +40,7 @@ func TestSyncDeletesStalePartFiles(t *testing.T) {
 	}
 }
 
-// 置き去りの残骸は、絞り込みで対象外でも片付くことを確かめます。
+// 置き去りの一時ファイルは、絞り込みで対象外でも片付くことを確かめます。
 //
 // hbg 自身が作ったものであって利用者のデータではないので、
 // 「転送していないものは消さない」という決まりは当てはまりません。
@@ -63,14 +63,14 @@ func TestSyncDeletesStalePartFilesEvenWhenFiltered(t *testing.T) {
 		t.Fatalf("Run: %v", err)
 	}
 	if _, ok := dst.Snapshot()["/backup/data/.b.jpg.hbgpart"]; ok {
-		t.Error("絞り込みを理由に残骸が片付けられていない")
+		t.Error("絞り込みを理由に一時ファイルが片付けられていない")
 	}
 }
 
-// 一覧できないディレクトリがあっても、走査全体が止まらないことを確かめます。
+// 一覧できないディレクトリがあっても、スキャン全体が止まらないことを確かめます。
 //
 // 以前はここで error を返しており、読めないディレクトリが1つあるだけで
-// 他のファイルの転送まで巻き添えで止まっていました。
+// 他のファイルの転送まで一緒に止まっていました。
 func TestScanContinuesWhenDirectoryListFails(t *testing.T) {
 	src, dst := newPair(t)
 	put(t, src, "/data/よめる/a.txt", "1")
@@ -133,7 +133,7 @@ func TestUnlistableDirectoryContentsSurviveDelete(t *testing.T) {
 // --delete-on-partial を付けると、失敗があっても削除が進むことを確かめます。
 //
 // 件数が多いミラーでは「1件も失敗しない」という前提が成り立たず、
-// 既定のままだと消したはずのものが転送先に残り続けます。
+// デフォルトのままだと消したはずのものが転送先に残り続けます。
 func TestSyncDeleteOnPartialProceedsAfterFailure(t *testing.T) {
 	src, dst := newPair(t)
 	put(t, src, "/data/こわれる.txt", "1")

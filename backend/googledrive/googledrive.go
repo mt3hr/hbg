@@ -6,15 +6,15 @@
 //     たどっておらず、子が1000件を超えるフォルダで超過分が
 //     エラーも警告もなく欠落していました。
 //
-//   - パスの解決に失敗したらその場で止まります。以前は途中の段が
-//     見つからないと黙って読み飛ばし、別のディレクトリの中身を
+//   - パスの解決に失敗したらその場で止まります。以前は途中の階層が
+//     見つからないとエラーを出さずに読み飛ばし、別のディレクトリの中身を
 //     正しい結果として返していました。
 //
 //   - すべての呼び出しに context を渡します。
 //
 //   - ハッシュを取得します。転送内容の検証に使えます。
 //
-//   - 削除は既定でゴミ箱に入れます。以前は完全削除でした。
+//   - 削除はデフォルトでゴミ箱に入れます。以前は完全削除でした。
 package googledrive
 
 import (
@@ -37,7 +37,7 @@ const Type = "googledrive"
 // folderMIME はフォルダを表す MIME 型です。
 const folderMIME = "application/vnd.google-apps.folder"
 
-// nativePrefix は Google ドキュメントなどネイティブ形式の MIME 型の接頭辞です。
+// nativePrefix は Google ドキュメントなどネイティブ形式の MIME 型のプレフィックスです。
 const nativePrefix = "application/vnd.google-apps."
 
 // fileFields は1件について取得する項目です。
@@ -75,7 +75,7 @@ type Storage struct {
 	driveID string
 	// nativeFiles はネイティブ形式の扱いです。
 	nativeFiles string
-	// useTrash が真なら、削除はゴミ箱に入れます。
+	// useTrash が true なら、削除はゴミ箱に入れます。
 	useTrash bool
 
 	resolver *resolver
@@ -94,7 +94,7 @@ func New(ctx context.Context, cfg Config) (*Storage, error) {
 }
 
 // newWithService は用意済みのクライアントからストレージを作ります。
-// 偽のサーバーに向けた試験でも使います。
+// モックサーバーに向けたテストでも使います。
 func newWithService(cfg Config, srv *drive.Service) (*Storage, error) {
 	nativeFiles := cfg.NativeFiles
 	if nativeFiles == "" {
@@ -179,7 +179,7 @@ func (g *Storage) List(ctx context.Context, dir string, fn func(storage.FileInfo
 			}
 			if cbErr = fn(g.toFileInfo(f, base)); cbErr != nil {
 				// Pages を止めるためにエラーを返す。
-				// 呼び出し側の意図した値をそのまま返せるよう控えておく。
+				// 呼び出し側の意図した値をそのまま返せるよう記録しておく。
 				return cbErr
 			}
 		}
@@ -404,7 +404,7 @@ func (g *Storage) createFolder(ctx context.Context, parentID, name string) (*dri
 
 // Remove は1つのファイル、または空のフォルダを削除します。
 //
-// 既定ではゴミ箱に入れます。以前は完全削除だったため、
+// デフォルトではゴミ箱に入れます。以前は完全削除だったため、
 // 誤って消したものを取り戻す手立てがありませんでした。
 func (g *Storage) Remove(ctx context.Context, p string) error {
 	cp := cleanPath(p)
@@ -448,7 +448,7 @@ func (g *Storage) Purge(ctx context.Context, dir string) error {
 // discard は1件を捨てます。
 func (g *Storage) discard(ctx context.Context, p, id string) error {
 	// 覚えていたIDを捨てる。消したあとに同じ名前で作り直された場合、
-	// 古いIDを掴んだままだと存在しないものを操作することになる。
+	// 古いIDを保持したままだと存在しないものを操作することになる。
 	g.resolver.forget(p)
 
 	if !g.useTrash {
@@ -514,7 +514,7 @@ func (g *Storage) ServerSideCopy(ctx context.Context, srcPath, dstPath string) (
 		return nil, g.wrapErr("copy", dstPath, err)
 	}
 
-	// すでにあるものはどける。Drive は同名を許すので、
+	// すでにあるものは削除する。Drive は同名を許すので、
 	// そのままコピーすると同じ名前のものが2つできてしまう。
 	if err = g.removeIfExists(ctx, parentID, dir, name); err != nil {
 		return nil, g.wrapErr("copy", dstPath, err)
@@ -536,7 +536,7 @@ func (g *Storage) ServerSideCopy(ctx context.Context, srcPath, dstPath string) (
 	return &fi, nil
 }
 
-// Move は内容を転送せずに移動・改名します。
+// Move は内容を転送せずに移動・名前の変更をします。
 func (g *Storage) Move(ctx context.Context, srcPath, dstPath string) error {
 	src, err := g.resolver.file(ctx, srcPath)
 	if err != nil {

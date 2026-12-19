@@ -64,7 +64,7 @@ func NewHash(t HashType) (hash.Hash, error) {
 // MultiHasher は、複数のハッシュを同時に計算する io.Writer と、
 // 結果を取り出す関数を返します。
 //
-// 転送しながら io.TeeReader で流し込むことで、
+// 転送しながら io.TeeReader で渡すことで、
 // 内容を2度読まずに検証用のハッシュを得られます。
 func MultiHasher(types ...HashType) (io.Writer, func() map[HashType]string, error) {
 	hashes := make(map[HashType]hash.Hash, len(types))

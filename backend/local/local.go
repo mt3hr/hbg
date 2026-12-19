@@ -17,7 +17,7 @@ import (
 // Type はこのバックエンドの種別名です。
 const Type = "local"
 
-// partialSuffix は書き込み中の一時ファイルに付ける印です。
+// partialSuffix は書き込み中の一時ファイルに付ける末尾の文字列です。
 //
 // 途中で中断したときに、壊れたファイルが正規の名前で残らないようにします。
 // 以前は書き込み先へ直接 O_TRUNC で書いていたため、Ctrl-C で
@@ -108,8 +108,8 @@ func (s *Storage) List(ctx context.Context, dir string, fn func(storage.FileInfo
 			return s.wrapErr("list", dir, err)
 		}
 
-		// DirEntry.Info はシンボリックリンクを辿らない。
-		// 以前は os.Stat を別途呼んでおり、リンクを辿るうえに
+		// DirEntry.Info はシンボリックリンクをたどらない。
+		// 以前は os.Stat を別途呼んでおり、リンクをたどるうえに
 		// 列挙中に消えたファイルで失敗していた。
 		info, err := entry.Info()
 		if err != nil {
@@ -279,7 +279,7 @@ func (s *Storage) Put(ctx context.Context, path string, r io.Reader, meta storag
 	}
 
 	// 置き換え先が読み取り専用だと Windows の rename は失敗する。
-	// 属性を落としてから移す。詳しくは clearReadOnly の説明を参照。
+	// 属性を解除してから移す。詳しくは clearReadOnly の説明を参照。
 	if roErr := clearReadOnly(target); roErr != nil {
 		return nil, s.wrapErr("put", path, roErr)
 	}

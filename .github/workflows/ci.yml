@@ -21,7 +21,7 @@ jobs:
       fail-fast: false
       matrix:
         # Windows は必須。パス正規化（ドライブレター・UNC・区切り文字）の
-        # Windows 固有の不具合を拾うため。
+        # Windows 固有の不具合を見つけるため。
         os: [ubuntu-latest, windows-latest, macos-latest]
     steps:
       - uses: actions/checkout@v4
@@ -79,7 +79,7 @@ jobs:
           fi
 
       # バージョンは固定する。latest だと golangci-lint 側の更新で
-      # 突然 CI が落ちる。更新は dependabot ではなく手動で行う。
+      # 突然 CI が失敗する。更新は dependabot ではなく手動で行う。
       # なお golangci-lint は自身のビルドに使われた Go より新しい
       # Go を要求するコードを型チェックできない点に注意
       # （go.mod の go ディレクティブを上げたら追随が必要）。

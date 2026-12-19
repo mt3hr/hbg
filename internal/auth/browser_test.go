@@ -30,7 +30,7 @@ func TestBrowserCommandKeepsWholeURL(t *testing.T) {
 }
 
 // 実際にブラウザを開いて、`&` を含む URL のクエリが全部届くかを確かめる。
-// 既定のブラウザにタブが開くので、HBG_BROWSER_TEST=1 のときだけ動かす。
+// デフォルトのブラウザにタブが開くので、HBG_BROWSER_TEST=1 のときだけ動かす。
 func TestOpenBrowserDeliversWholeQuery(t *testing.T) {
 	if os.Getenv("HBG_BROWSER_TEST") != "1" {
 		t.Skip("HBG_BROWSER_TEST=1 のときだけ動かします（ブラウザが開きます）")

@@ -35,8 +35,8 @@ func (e *engine) transferOne(ctx context.Context, t task) {
 		e.reporter.Logf("転送する（実行しない）: %s:%s -> %s:%s",
 			e.opts.Src.Type(), t.srcPath, e.opts.Dst.Type(), dstPath)
 
-		// 運びはしないが、片付いたことは伝える。
-		// 伝えないと、走査で数えたぶんだけ進みぐあいが足りないままになる。
+		// 転送はしないが、片付いたことは伝える。
+		// 伝えないと、スキャンで数えたぶんだけ進みぐあいが足りないままになる。
 		// 読み取りが起きないので、速度には数えられない。
 		tracker := e.reporter.StartFile(t.name, t.size)
 		tracker.Finish()
@@ -50,7 +50,7 @@ func (e *engine) transferOne(ctx context.Context, t task) {
 	defer tracker.Finish()
 
 	// 再試行のたびに最初から読み直す。
-	// 以前は転送元から受け取った読み取り口を一度しか使えず、
+	// 以前は転送元から受け取った Reader を一度しか使えず、
 	// そもそも書き込みの再試行ができなかった。
 	res := doWithRetry(ctx, e.opts.Retry,
 		func(ctx context.Context, _ int) error {

@@ -8,7 +8,7 @@ import (
 
 // PassPolicy は実行全体をやり直す設定です。
 //
-// ファイル単位の再試行（RetryPolicy）で拾いきれなかったぶんを、
+// ファイル単位の再試行（RetryPolicy）で成功しなかったぶんを、
 // 間を置いてもう一度まとめて試します。すでに転送済みのものは
 // 差分の判断でスキップされるので、実質的には失敗したぶんだけの
 // やり直しになります。
@@ -19,7 +19,7 @@ type PassPolicy struct {
 	Wait time.Duration
 }
 
-// DefaultPassPolicy は既定の設定です。再実行しません。
+// DefaultPassPolicy はデフォルトの設定です。再実行しません。
 func DefaultPassPolicy() PassPolicy {
 	return PassPolicy{MaxPasses: 1, Wait: time.Minute}
 }
@@ -53,7 +53,7 @@ func RunWithPasses(ctx context.Context, opts Options, pass PassPolicy, reporter 
 		}
 		lastErr = err
 
-		// 全体を止める種類の失敗（走査の失敗、取り消し）はやり直さない。
+		// 全体を止める種類の失敗（スキャンの失敗、取り消し）はやり直さない。
 		if err != nil {
 			return total, err
 		}

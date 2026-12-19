@@ -14,7 +14,7 @@ import (
 	"github.com/mt3hr/hbg/storage/storagetest"
 )
 
-// 適合性テストを、共有の代わりにこの計算機のディレクトリで実行します。
+// 適合性テストを、共有の代わりにこの PC のディレクトリで実行します。
 //
 // 確かめているのは hbg 側の組み立てです。SMB の通信そのものは
 // go-smb2 の受け持ちなので、ここには含まれません。
@@ -23,15 +23,15 @@ func TestConformance(t *testing.T) {
 		NewStorage: func(t *testing.T) (storage.Storage, string) {
 			_, _, s := newTestStorage(t)
 
-			root := "/試験"
+			root := "/テスト"
 			if err := s.Mkdir(context.Background(), root); err != nil {
-				t.Fatalf("試験用のディレクトリを作れません: %v", err)
+				t.Fatalf("テスト用のディレクトリを作れません: %v", err)
 			}
 			return s, root
 		},
-		// 共有の中身をこの計算機のファイルシステムで代用しているため、
-		// 名前の中の逆斜線は区切りとして解釈されてしまいます。
-		// もっとも SMB は Windows の作法に従うので、逆斜線は
+		// 共有の中身をこの PC のファイルシステムで代用しているため、
+		// 名前の中のバックスラッシュは区切りとして解釈されてしまいます。
+		// もっとも SMB は Windows のルールに従うので、バックスラッシュは
 		// そもそもファイル名に使えません（Features.IllegalChars 参照）。
 		IllegalNameChars: `\`,
 	})
@@ -89,7 +89,7 @@ func (e errReader) Read([]byte) (int, error) { return 0, e.err }
 
 // すでにあるファイルを置き換えられることを確かめます。
 //
-// SMB の改名は置き換え先があると失敗します。先にどけてから移します。
+// SMB の名前の変更は置き換え先があると失敗します。先に削除してから移します。
 func TestPutOverwrites(t *testing.T) {
 	ctx, _, s := newTestStorage(t)
 
@@ -237,12 +237,12 @@ func TestClassifyStatusName(t *testing.T) {
 		{"smb2: STATUS_LOGON_FAILURE", nil, storage.ClassAuth},
 		{"smb2: STATUS_DISK_FULL", nil, storage.ClassPermanent},
 		{"smb2: STATUS_SHARING_VIOLATION", nil, storage.ClassRetryable},
-		{"何か知らない失敗", nil, storage.ClassUnknown},
+		{"未定義の失敗", nil, storage.ClassUnknown},
 	}
 	for _, tt := range tests {
 		got := classifyStatusName(tt.message)
 		if !errors.Is(got.sentinel, tt.sentinel) {
-			t.Errorf("%q の番兵 = %v, want %v", tt.message, got.sentinel, tt.sentinel)
+			t.Errorf("%q の判定用のエラー = %v, want %v", tt.message, got.sentinel, tt.sentinel)
 		}
 		if got.class != tt.class {
 			t.Errorf("%q の種類 = %v, want %v", tt.message, got.class, tt.class)
@@ -258,12 +258,12 @@ func TestValidate(t *testing.T) {
 		want string
 	}{
 		{"接続先がない", Config{Share: "共有"}, "host"},
-		{"共有名がない", Config{Host: "計算機"}, "share"},
+		{"共有名がない", Config{Host: "サーバー名"}, "share"},
 		{
 			// Windows の書き方をそのまま渡されたとき、
 			// どう書けばよいのかを伝える。
 			name: "UNC の書き方",
-			cfg:  Config{Host: `\\計算機\共有`, Share: "共有"},
+			cfg:  Config{Host: `\\サーバー名\共有名`, Share: "共有"},
 			want: "host と share に分けて",
 		},
 	}
@@ -288,7 +288,7 @@ func TestCleanPath(t *testing.T) {
 		"/a//b":     "/a/b",
 		"/a/./b":    "/a/b",
 		"/a/b/../c": "/a/c",
-		// SMB は Windows の作法に従うので、逆斜線は区切りとして読み替える。
+		// SMB は Windows のルールに従うので、バックスラッシュは区切りとして読み替える。
 		"\\a\\b": "/a/b",
 	}
 	for in, want := range tests {

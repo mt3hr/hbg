@@ -31,23 +31,23 @@ type Config struct {
 	// Name は設定ファイルで付けた名前です。
 	Name string
 
-	// URL は WebDAV の入口です。
+	// URL は WebDAV の接続先です。
 	URL string
 	// User はログイン名です。
 	User string
-	// Password は合言葉です。
+	// Password はパスワードです。
 	// 設定ファイルへの直接記述は避け、${環境変数} での指定を推奨します。
-	// Nextcloud などではアプリ用の合言葉を発行して使ってください。
+	// Nextcloud などではアプリパスワードを発行して使ってください。
 	Password string
 
 	// Preset は相手の種類です。
-	// "generic"（既定）、"nextcloud"、"owncloud" のいずれかです。
+	// "generic"（デフォルト）、"nextcloud"、"owncloud" のいずれかです。
 	Preset string
 
 	// Root を指定すると、その下を起点として扱います。
 	Root string
 
-	// transportOverride は試験のために通信の経路を差し替えるためのものです。
+	// transportOverride はテストのために通信の経路を差し替えるためのものです。
 	transportOverride http.RoundTripper
 }
 
@@ -70,7 +70,7 @@ func (c Config) canSetModTime() bool {
 // validate は接続を試みる前に設定の不足を知らせます。
 func (c Config) validate() error {
 	if c.URL == "" {
-		return errors.New("入口（url）が指定されていません")
+		return errors.New("接続先（url）が指定されていません")
 	}
 	if !strings.HasPrefix(c.URL, "http://") && !strings.HasPrefix(c.URL, "https://") {
 		return fmt.Errorf("url は http:// か https:// で始めてください（%q が指定されました）", c.URL)

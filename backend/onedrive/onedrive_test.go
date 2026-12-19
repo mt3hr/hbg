@@ -16,16 +16,16 @@ import (
 	"github.com/mt3hr/hbg/storage/storagetest"
 )
 
-// 適合性テストを偽サーバーに対して実行します。
+// 適合性テストをモックサーバーに対して実行します。
 func TestConformance(t *testing.T) {
 	storagetest.Run(t, storagetest.Harness{
 		NewStorage: func(t *testing.T) (storage.Storage, string) {
 			f := newFakeGraph()
 			s := f.start(t)
 
-			root := "/試験"
+			root := "/テスト"
 			if err := s.Mkdir(context.Background(), root); err != nil {
-				t.Fatalf("試験用のディレクトリを作れません: %v", err)
+				t.Fatalf("テスト用のディレクトリを作れません: %v", err)
 			}
 			return s, root
 		},
@@ -118,7 +118,7 @@ func TestModTimeUsesFileSystemInfo(t *testing.T) {
 // 分割送信の経路を通り、内容が壊れないことを確かめます。
 //
 // Graph の分割送信は1つぶんの大きさが 320KiB の倍数でなければ
-// 受け付けられません。偽サーバー側でもそれを確かめています。
+// 受け付けられません。モックサーバー側でもそれを確かめています。
 func TestChunkedUpload(t *testing.T) {
 	origSmall, origChunk := smallUploadLimit, defaultChunkSize
 	smallUploadLimit = chunkUnit
@@ -213,7 +213,7 @@ func TestPutIgnoresDeclaredSize(t *testing.T) {
 // 分割送信の送り先に認証の情報を付けないことを確かめます。
 //
 // 送り先は署名済みの一時的な接続先で、認証の情報を付けると
-// 拒否されることがあります。偽サーバー側で確かめています。
+// 拒否されることがあります。モックサーバー側で確かめています。
 func TestUploadSessionHasNoAuthHeader(t *testing.T) {
 	origSmall, origChunk := smallUploadLimit, defaultChunkSize
 	smallUploadLimit = chunkUnit
@@ -242,7 +242,7 @@ type authAddingTransport struct{}
 func (t *authAddingTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	inner := &noAuthTransport{inner: roundTripperFunc(func(r *http.Request) (*http.Response, error) {
 		r = r.Clone(r.Context())
-		r.Header.Set("Authorization", "Bearer 偽のトークン")
+		r.Header.Set("Authorization", "Bearer テスト用のトークン")
 		return http.DefaultTransport.RoundTrip(r)
 	})}
 	return inner.RoundTrip(req)
@@ -363,7 +363,7 @@ func TestClassifyStatus(t *testing.T) {
 	for _, tt := range tests {
 		got := classifyStatus(tt.status, tt.code)
 		if !errors.Is(got.sentinel, tt.sentinel) {
-			t.Errorf("classifyStatus(%d, %q) の番兵 = %v, want %v",
+			t.Errorf("classifyStatus(%d, %q) の判定用のエラー = %v, want %v",
 				tt.status, tt.code, got.sentinel, tt.sentinel)
 		}
 		if got.class != tt.class {
@@ -380,7 +380,7 @@ func TestValidate(t *testing.T) {
 		cfg  Config
 		want string
 	}{
-		{"知らないドライブの種類", Config{DriveType: "どこか"}, "drive_type"},
+		{"未対応のドライブの種類", Config{DriveType: "どこか"}, "drive_type"},
 		{"sharepoint なのに宛先がない", Config{DriveType: DriveTypeSharePoint}, "site_id"},
 	}
 	for _, tt := range tests {
@@ -396,7 +396,7 @@ func TestValidate(t *testing.T) {
 	}
 }
 
-// ドライブの入口が種類によって変わることを確かめます。
+// ドライブを指すパスが種類によって変わることを確かめます。
 func TestDriveRoot(t *testing.T) {
 	tests := []struct {
 		cfg  Config
@@ -425,7 +425,7 @@ func TestItemURL(t *testing.T) {
 		{"", "children", "https://例.invalid/v1.0/me/drive/root/children"},
 		{"写真", "", "https://例.invalid/v1.0/me/drive/root:/%E5%86%99%E7%9C%9F"},
 		{"写真/a.jpg", "content", "https://例.invalid/v1.0/me/drive/root:/%E5%86%99%E7%9C%9F/a.jpg:/content"},
-		// 記号を含む名前も、そのまま埋め込まずに符号化する。
+		// 記号を含む名前も、そのまま埋め込まずにエンコードする。
 		{"a b#c", "", "https://例.invalid/v1.0/me/drive/root:/a%20b%23c"},
 	}
 	for _, tt := range tests {

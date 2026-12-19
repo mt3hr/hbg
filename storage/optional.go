@@ -21,7 +21,7 @@ type ServerSideCopier interface {
 	ServerSideCopy(ctx context.Context, srcPath, dstPath string) (*FileInfo, error)
 }
 
-// Mover は、内容を転送せずに移動・改名できるストレージです。
+// Mover は、内容を転送せずに移動・名前の変更ができるストレージです。
 type Mover interface {
 	Move(ctx context.Context, srcPath, dstPath string) error
 }
